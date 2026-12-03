@@ -344,4 +344,19 @@ bool IsAscii(const std::string &str)
     });
 }
 
+std::string GetLastLine(const std::string &text)
+{
+    const std::size_t lastCharPos{text.find_last_not_of(LINE_END_CHARS)};
+    if (lastCharPos == std::string::npos)
+    {
+        return std::string{};
+    }
+
+    /* The line ends where its last character is, and starts after the previous line end */
+    const std::size_t previousLineEndPos{text.find_last_of(LINE_END_CHARS, lastCharPos)};
+    const std::size_t lineStartPos{
+        previousLineEndPos == std::string::npos ? 0 : previousLineEndPos + 1};
+    return text.substr(lineStartPos, lastCharPos + 1 - lineStartPos);
+}
+
 } // namespace act::text::StringUtil
