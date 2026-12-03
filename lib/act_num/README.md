@@ -8,12 +8,13 @@ Numeric utilities for ACT C++ modules.
 
 ## Description
 
-This module provides utilities for float and double conversions.
+This module provides utilities for float, double and integer values.
 
 ## Contents
 
 - **FloatUtil:** Utilities for float conversions
 - **DoubleUtil:** Utilities for double conversions
+- **IntegerUtil:** Utilities for integer conversions (checked cast)
 
 ## Dependencies
 
@@ -24,6 +25,7 @@ This module provides utilities for float and double conversions.
 ```cpp
 #include "act_num/float_util.hpp"
 #include "act_num/double_util.hpp"
+#include "act_num/integer_util.hpp"
 ```
 
 ## License

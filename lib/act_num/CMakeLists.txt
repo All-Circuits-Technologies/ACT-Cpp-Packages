@@ -5,8 +5,8 @@
 # -----------------------------------------------------------------------------
 # act_num - Numeric utilities
 # -----------------------------------------------------------------------------
-# Numeric utilities for float and double conversions.
-# Provides FloatUtil and DoubleUtil.
+# Numeric utilities for float, double and integer values.
+# Provides FloatUtil, DoubleUtil and IntegerUtil (header-only, like DoubleUtil).
 #
 # Dependencies: none
 # -----------------------------------------------------------------------------
