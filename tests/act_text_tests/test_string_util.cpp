@@ -10,7 +10,7 @@
  * kept, usable by the standard algorithms), case conversion and case insensitive comparison, the
  * iterable to string and the double to string conversions, the hexadecimal conversions and checks,
  * the IPv4 address validation, the UTF-8 and ASCII validations, the UTF-8 byte order mark removal,
- * and the escaping of the control characters.
+ * the escaping of the control characters, and the extraction of the last line of a text.
  */
 
 #include "act_text/string_util.hpp"
@@ -520,6 +520,73 @@ namespace
         EXPECT_EQ(RemoveUtf8ByteOrderMarkCopy(byteOrderMark + byteOrderMark + "a"),
                   byteOrderMark + "a");
         EXPECT_EQ(RemoveUtf8ByteOrderMarkCopy("\xEF\xBB\xBE"), "\xEF\xBB\xBE");
+    }
+
+    TEST(StringUtilTest, GetLastLineGivesNothingForAnEmptyText)
+    {
+        EXPECT_EQ(GetLastLine(""), "");
+    }
+
+    TEST(StringUtilTest, GetLastLineGivesNothingForATextOfLineEndsOnly)
+    {
+        EXPECT_EQ(GetLastLine("\n"), "");
+        EXPECT_EQ(GetLastLine("\r"), "");
+        EXPECT_EQ(GetLastLine("\r\n"), "");
+        EXPECT_EQ(GetLastLine("\n\n\r\n\r"), "");
+    }
+
+    TEST(StringUtilTest, GetLastLineGivesTheOnlyLineWithoutItsLineEnd)
+    {
+        EXPECT_EQ(GetLastLine("abc"), "abc");
+        EXPECT_EQ(GetLastLine("abc\n"), "abc");
+        EXPECT_EQ(GetLastLine("abc\r"), "abc");
+        EXPECT_EQ(GetLastLine("abc\r\n"), "abc");
+    }
+
+    TEST(StringUtilTest, GetLastLineGivesTheLastOfSeveralLinesEndedByLineFeeds)
+    {
+        EXPECT_EQ(GetLastLine("a\nb"), "b");
+        EXPECT_EQ(GetLastLine("a\nb\n"), "b");
+        EXPECT_EQ(GetLastLine("first\nsecond\nthird\n"), "third");
+    }
+
+    TEST(StringUtilTest, GetLastLineGivesTheLastOfSeveralLinesEndedByCarriageReturnsAndLineFeeds)
+    {
+        EXPECT_EQ(GetLastLine("a\r\nb"), "b");
+        EXPECT_EQ(GetLastLine("a\r\nb\r\n"), "b");
+        EXPECT_EQ(GetLastLine("first\r\nsecond\r\nthird\r\n"), "third");
+    }
+
+    TEST(StringUtilTest, GetLastLineTreatsALoneCarriageReturnAsALineEnd)
+    {
+        EXPECT_EQ(GetLastLine("a\rb"), "b");
+        EXPECT_EQ(GetLastLine("a\rb\r"), "b");
+    }
+
+    TEST(StringUtilTest, GetLastLineSkipsTheEmptyLinesEndingTheText)
+    {
+        EXPECT_EQ(GetLastLine("a\nb\n\n"), "b");
+        EXPECT_EQ(GetLastLine("a\nb\n\n\r\n"), "b");
+        EXPECT_EQ(GetLastLine("a\r\nb\r\n\r\n\r\n"), "b");
+    }
+
+    TEST(StringUtilTest, GetLastLineKeepsTheEmptyLinesBeforeTheLastOne)
+    {
+        EXPECT_EQ(GetLastLine("a\n\n\nb"), "b");
+        EXPECT_EQ(GetLastLine("\n\nabc"), "abc");
+    }
+
+    TEST(StringUtilTest, GetLastLineIgnoresTheLineEndsStartingTheText)
+    {
+        EXPECT_EQ(GetLastLine("\nabc"), "abc");
+        EXPECT_EQ(GetLastLine("\r\n\r\nabc\r\n"), "abc");
+        EXPECT_EQ(GetLastLine("\n\nabc\n\n"), "abc");
+    }
+
+    TEST(StringUtilTest, GetLastLineKeepsTheSpacesOfTheLine)
+    {
+        EXPECT_EQ(GetLastLine("a\n  two words \t \n"), "  two words \t ");
+        EXPECT_EQ(GetLastLine("a\n \n"), " ");
     }
 
 } // namespace

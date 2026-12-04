@@ -38,6 +38,12 @@ constexpr const char *WHITESPACE_CHARS = " \t\n\v\f\r";
  */
 constexpr std::string_view UTF8_BYTE_ORDER_MARK{"\xEF\xBB\xBF"};
 
+/**
+ * @brief The characters which end a line: the carriage return and the line feed
+ * @note `"\r\n"`, `"\n"` and `"\r"` each end a line, see GetLastLine.
+ */
+constexpr std::string_view LINE_END_CHARS{"\r\n"};
+
 /* ## Methods (members, then non-members) */
 
 /**
@@ -355,5 +361,17 @@ std::optional<std::size_t> CountUtf8CodePoints(const std::string &str);
  * @return true if the string is pure ASCII, false otherwise
  */
 bool IsAscii(const std::string &str);
+
+/**
+ * @brief Get the last line of a text which holds something other than line ends
+ * @details The line ends (LINE_END_CHARS) at the end of the text are skipped, the empty lines they
+ *          make included: the last line of `"a\nb\n\n"` is `"b"`. The line is given as it is
+ *          (its leading and trailing spaces are kept), without its line end.
+ * @param text The text, one or several lines, ended or not by a line end
+ * @return The last line, without its line end; an empty string when the text is empty or holds
+ *         nothing but line ends
+ * @note Typical use: the last line of the output of a command, which tells why it failed.
+ */
+std::string GetLastLine(const std::string &text);
 
 } // namespace act::text::StringUtil
