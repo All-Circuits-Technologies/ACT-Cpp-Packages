@@ -4,18 +4,13 @@
 
 #pragma once
 
+#include "act_logger/logger.hpp"
 #include "act_property_core/services/abs_property_store.hpp"
 #include "act_property_core/stored_value.hpp"
 #include "act_property_sqlite/types/table_provisioning.hpp"
 
-#include <memory>
 #include <optional>
 #include <string>
-
-namespace act::foundation
-{
-class AbsLogger;
-} // namespace act::foundation
 
 namespace act::db::sqlite
 {
@@ -82,12 +77,12 @@ class SqlitePropertyStore : public AbsPropertyStore
      * @brief Construct the store
      * @note The table name is quoted in every query, so any name is accepted.
      * @param dbProtectService The protect service of the database holding the table
-     * @param parentLogger The logger used to create the store sub-logger
+     * @param parentLogger The parent of the store logger; must outlive the store
      * @param tableName The name of the table holding the properties
      * @param provisioning Whether the store creates the table at init or expects it to exist
      */
     explicit SqlitePropertyStore(act::db::sqlite::SQLiteDbProtectService &dbProtectService,
-                                 act::foundation::AbsLogger &parentLogger,
+                                 const act::logger::Logger &parentLogger,
                                  std::string tableName,
                                  TableProvisioning provisioning);
 
@@ -135,8 +130,8 @@ class SqlitePropertyStore : public AbsPropertyStore
     /** @brief The protect service of the database holding the table */
     act::db::sqlite::SQLiteDbProtectService &m_dbProtectService;
 
-    /** @brief The store sub-logger */
-    std::shared_ptr<act::foundation::AbsLogger> m_logger;
+    /** @brief The store logger, child of the one given at construction */
+    act::logger::Logger m_logger;
 
     /** @brief The table name, as given (not quoted) */
     std::string m_tableName;
