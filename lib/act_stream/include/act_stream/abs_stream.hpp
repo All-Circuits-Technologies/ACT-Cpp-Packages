@@ -28,9 +28,11 @@ namespace act::stream
  *   called.
  * - A callback may subscribe, detach, move or destroy any subscription of its own stream, its own
  *   included, and emit again.
- * - Once a detach or a move returns, the callback does not run and is never called again. There is
- *   one exception: when a callback emits again, one called by the inner delivery can detach the one
- *   that the outer delivery is calling. The detach returns at once, and that one then goes on.
+ * - Once a detach returns, the callback does not run and is never called again. There is one
+ *   exception: when a callback emits again, one called by the inner delivery can detach the one
+ * that the outer delivery is calling. The detach returns at once, and that one then goes on.
+ * - After a move, the callback goes on through the new subscription. From another thread, the move
+ *   waits for the end of the delivery in progress.
  * - Two threads that emit are served one after the other.
  *
  * A stream destroyed before its subscriptions leaves them empty. It must not be destroyed from one

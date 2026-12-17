@@ -70,6 +70,10 @@ class Display
 A new subscriber is not given the current value: it reads `value()`, as above. If the sensor emits in
 another thread at that moment, `show()` can run in both threads at once.
 
+A callback can cancel `m_subscription` itself, with one limit: if another thread emits before
+`m_subscription` is assigned, it is still empty, so `cancel()` does nothing and the callback stays
+subscribed.
+
 Declare the subscription last in a class: it is then destroyed first, and its callback no longer runs
 when the other members are destroyed.
 
@@ -80,9 +84,11 @@ when the other members are destroyed.
 - Two threads that emit at the same time are served one after the other.
 - After `cancel()`, the callback never runs again. From another thread, `cancel()` waits for the end
   of the delivery in progress, all subscribers included. From the callback itself, it returns at
-  once. Destroying or moving a subscription does the same.
+  once. Destroying a subscription does the same, and so does replacing it by a move assignment.
 - One exception: when a callback emits again, the inner delivery can cancel the subscription of that
   callback, which then finishes its call.
+- A subscription can be moved: its callback goes on, at the same place in the order, through the new
+  subscription. From another thread, the move also waits for the end of the delivery in progress.
 - A subscriber added during a delivery is not called by it.
 - A callback may subscribe, cancel, destroy its own subscription, or emit again on the same stream.
 - `value()` never waits for a callback.
