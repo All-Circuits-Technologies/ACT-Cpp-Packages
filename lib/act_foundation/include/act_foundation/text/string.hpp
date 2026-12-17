@@ -46,10 +46,13 @@ class String
      */
     constexpr String &append(std::string_view text)
     {
-        const std::string_view kept = text.substr(0, N - m_size);
-        std::ranges::copy(kept, std::next(m_data.begin(), static_cast<std::ptrdiff_t>(m_size)));
-        m_size += kept.size();
-        m_isCut = m_isCut || kept.size() < text.size();
+        // Not substr(), which may throw: an unoptimised build would link it
+        const std::size_t kept = std::min(text.size(), N - m_size);
+        std::ranges::copy_n(text.begin(),
+                            static_cast<std::ptrdiff_t>(kept),
+                            std::next(m_data.begin(), static_cast<std::ptrdiff_t>(m_size)));
+        m_size += kept;
+        m_isCut = m_isCut || kept < text.size();
         return *this;
     }
 
