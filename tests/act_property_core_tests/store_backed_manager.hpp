@@ -18,7 +18,7 @@
 #include "act_property_core/services/abs_property_manager.hpp"
 #include "act_property_core/services/abs_property_store.hpp"
 
-#include "act_logger/services/logger_manager.hpp"
+#include "act_test_common/recording_logger.hpp"
 
 #include <gtest/gtest.h>
 
@@ -29,7 +29,7 @@ namespace act::property::test
 class StoreBackedManager : public AbsPropertyManager
 {
   public:
-    StoreBackedManager(act::logger::LoggerManager &logger, AbsPropertyStore &store)
+    StoreBackedManager(const act::logger::Logger &logger, AbsPropertyStore &store)
         : AbsPropertyManager(logger),
           m_store(store)
     {
@@ -47,19 +47,13 @@ class StoreBackedManager : public AbsPropertyManager
     AbsPropertyStore &m_store;
 };
 
-/** @brief Fixture owning an initialized logger manager and a recording store */
+/** @brief Fixture owning a logger and a recording store */
 class StoreBackedManagerTest : public ::testing::Test
 {
   protected:
-    void SetUp() override
+    [[nodiscard]] const act::logger::Logger &getLogger()
     {
-        // A property manager creates its sub-logger at construction, so the logger comes first
-        ASSERT_TRUE(m_loggerManager.init());
-    }
-
-    [[nodiscard]] act::logger::LoggerManager &getLoggerManager()
-    {
-        return m_loggerManager;
+        return m_logger.logger();
     }
 
     [[nodiscard]] RecordingPropertyStore &getStore()
@@ -68,7 +62,7 @@ class StoreBackedManagerTest : public ::testing::Test
     }
 
   private:
-    act::logger::LoggerManager m_loggerManager;
+    act::tests::RecordingLogger m_logger;
     RecordingPropertyStore m_store;
 };
 
