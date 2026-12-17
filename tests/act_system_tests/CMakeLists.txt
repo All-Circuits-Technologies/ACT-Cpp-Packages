@@ -12,4 +12,5 @@ act_add_unit_test(act_system_tests
     test_system_critical_section_guard.cpp
     LIBS
     act_system
+    act_test_common
 )
