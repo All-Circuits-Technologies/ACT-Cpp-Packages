@@ -27,7 +27,7 @@ act_foundation (`AbsLogger`, `LogsLevel`, `LoggerStream`).
 
 ## Loggers
 
-`Logger` works on a PC and on a microcontroller. It allocates nothing when `ACT_TEXT` is `fixed`.
+`Logger` works on Linux and on a microcontroller. It allocates nothing when `ACT_TEXT` is `fixed`.
 
 ```cpp
 #include "act_logger/console_log_output.hpp"
