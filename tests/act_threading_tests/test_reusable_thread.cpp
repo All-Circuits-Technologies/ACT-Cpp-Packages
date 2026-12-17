@@ -15,14 +15,12 @@
 
 #include "act_threading/reusable_thread.hpp"
 
-#include "act_logger/helpers/logger_helper.hpp"
-#include "act_logger/printers/abs_external_logger.hpp"
+#include "act_test_common/recording_logger.hpp"
 
 #include <atomic>
 #include <chrono>
 #include <functional>
 #include <future>
-#include <memory>
 #include <optional>
 #include <string>
 #include <thread>
@@ -75,14 +73,14 @@ namespace
     class ReusableThreadTest : public ::testing::Test
     {
       protected:
-        [[nodiscard]] const act::logger::LoggerHelper &getLogger() const
+        [[nodiscard]] const act::logger::Logger &getLogger() const
         {
-            return m_logger;
+            return m_logger.logger();
         }
 
       private:
-        // Messages are dropped: the tests only check the thread behavior
-        const act::logger::LoggerHelper m_logger{std::shared_ptr<act::logger::AbsExternalLogger>{}};
+        // Not checked: the tests only check the thread behavior
+        const act::tests::RecordingLogger m_logger;
     };
 
     TEST_F(ReusableThreadTest, NotRunningBeforeAnyStart)
