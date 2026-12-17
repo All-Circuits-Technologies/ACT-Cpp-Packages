@@ -35,43 +35,45 @@ namespace
     {
         const std::string path = getPath("content.txt");
 
-        ASSERT_TRUE(WriteFile(path, std::string("first line\nsecond line\n"), getLogger()));
+        ASSERT_TRUE(
+            WriteFile(path, std::string("first line\nsecond line\n"), getLogger().logger()));
 
-        EXPECT_EQ(ReadFile(path, getLogger()),
+        EXPECT_EQ(ReadFile(path, getLogger().logger()),
                   std::optional<std::string>("first line\nsecond line\n"));
     }
 
     TEST_F(FileUtilTest, ReadFileOfEmptyFileIsEmpty)
     {
         const std::string path = getPath("empty.txt");
-        ASSERT_TRUE(WriteFile(path, std::string(), getLogger()));
+        ASSERT_TRUE(WriteFile(path, std::string(), getLogger().logger()));
 
-        EXPECT_EQ(ReadFile(path, getLogger()), std::optional<std::string>(""));
+        EXPECT_EQ(ReadFile(path, getLogger().logger()), std::optional<std::string>(""));
     }
 
     TEST_F(FileUtilTest, ReadFileOfMissingFileFails)
     {
-        EXPECT_EQ(ReadFile(getPath("missing.txt"), getLogger()), std::nullopt);
+        EXPECT_EQ(ReadFile(getPath("missing.txt"), getLogger().logger()), std::nullopt);
     }
 
     TEST_F(FileUtilTest, WriteFileReplacesTheContentByDefault)
     {
         const std::string path = getPath("replaced.txt");
 
-        ASSERT_TRUE(WriteFile(path, std::string("old content"), getLogger()));
-        ASSERT_TRUE(WriteFile(path, std::string("new"), getLogger()));
+        ASSERT_TRUE(WriteFile(path, std::string("old content"), getLogger().logger()));
+        ASSERT_TRUE(WriteFile(path, std::string("new"), getLogger().logger()));
 
-        EXPECT_EQ(ReadFile(path, getLogger()), std::optional<std::string>("new"));
+        EXPECT_EQ(ReadFile(path, getLogger().logger()), std::optional<std::string>("new"));
     }
 
     TEST_F(FileUtilTest, WriteFileAppendsInAppendMode)
     {
         const std::string path = getPath("appended.txt");
 
-        ASSERT_TRUE(WriteFile(path, std::string("first;"), getLogger()));
-        ASSERT_TRUE(WriteFile(path, std::string("second;"), getLogger(), std::ios::app));
+        ASSERT_TRUE(WriteFile(path, std::string("first;"), getLogger().logger()));
+        ASSERT_TRUE(WriteFile(path, std::string("second;"), getLogger().logger(), std::ios::app));
 
-        EXPECT_EQ(ReadFile(path, getLogger()), std::optional<std::string>("first;second;"));
+        EXPECT_EQ(ReadFile(path, getLogger().logger()),
+                  std::optional<std::string>("first;second;"));
     }
 
     TEST_F(FileUtilTest, WriteFileWritesNumbersAsDecimalText)
@@ -79,44 +81,46 @@ namespace
         const std::string intPath = getPath("int.txt");
         const std::string longPath = getPath("long.txt");
 
-        ASSERT_TRUE(WriteFile(intPath, -42, getLogger()));
-        ASSERT_TRUE(WriteFile(longPath, 1234567890123LL, getLogger()));
+        ASSERT_TRUE(WriteFile(intPath, -42, getLogger().logger()));
+        ASSERT_TRUE(WriteFile(longPath, 1234567890123LL, getLogger().logger()));
 
-        EXPECT_EQ(ReadFile(intPath, getLogger()), std::optional<std::string>("-42"));
-        EXPECT_EQ(ReadFile(longPath, getLogger()), std::optional<std::string>("1234567890123"));
+        EXPECT_EQ(ReadFile(intPath, getLogger().logger()), std::optional<std::string>("-42"));
+        EXPECT_EQ(ReadFile(longPath, getLogger().logger()),
+                  std::optional<std::string>("1234567890123"));
     }
 
     TEST_F(FileUtilTest, WriteFileFailsInAMissingDirectory)
     {
-        EXPECT_FALSE(WriteFile(getPath("missing/file.txt"), std::string("content"), getLogger()));
+        EXPECT_FALSE(
+            WriteFile(getPath("missing/file.txt"), std::string("content"), getLogger().logger()));
     }
 
     TEST_F(FileUtilTest, ReadFileAsIntParsesADecimalNumber)
     {
         const std::string path = getPath("number.txt");
 
-        ASSERT_TRUE(WriteFile(path, std::string("1234"), getLogger()));
-        EXPECT_EQ(ReadFileAsInt(path, getLogger()), std::optional<int>(1234));
+        ASSERT_TRUE(WriteFile(path, std::string("1234"), getLogger().logger()));
+        EXPECT_EQ(ReadFileAsInt(path, getLogger().logger()), std::optional<int>(1234));
 
-        ASSERT_TRUE(WriteFile(path, std::string("-17\n"), getLogger()));
-        EXPECT_EQ(ReadFileAsInt(path, getLogger()), std::optional<int>(-17));
+        ASSERT_TRUE(WriteFile(path, std::string("-17\n"), getLogger().logger()));
+        EXPECT_EQ(ReadFileAsInt(path, getLogger().logger()), std::optional<int>(-17));
     }
 
     TEST_F(FileUtilTest, ReadFileAsIntRejectsANonNumber)
     {
         const std::string path = getPath("text.txt");
-        ASSERT_TRUE(WriteFile(path, std::string("not a number"), getLogger()));
+        ASSERT_TRUE(WriteFile(path, std::string("not a number"), getLogger().logger()));
 
-        EXPECT_EQ(ReadFileAsInt(path, getLogger()), std::nullopt);
+        EXPECT_EQ(ReadFileAsInt(path, getLogger().logger()), std::nullopt);
         EXPECT_EQ(getLogger().count(LogsLevel::ERR), 1U);
     }
 
     TEST_F(FileUtilTest, ReadFileAsIntAcceptsSurroundingWhitespace)
     {
         const std::string path = getPath("number.txt");
-        ASSERT_TRUE(WriteFile(path, std::string(" \t42 \r\n"), getLogger()));
+        ASSERT_TRUE(WriteFile(path, std::string(" \t42 \r\n"), getLogger().logger()));
 
-        EXPECT_EQ(ReadFileAsInt(path, getLogger()), std::optional<int>(42));
+        EXPECT_EQ(ReadFileAsInt(path, getLogger().logger()), std::optional<int>(42));
     }
 
     TEST_F(FileUtilTest, ReadFileAsIntSkipsAnUtf8ByteOrderMark)
@@ -125,17 +129,17 @@ namespace
         ASSERT_TRUE(WriteFile(path,
                               std::string("\xEF\xBB\xBF"
                                           "12"),
-                              getLogger()));
+                              getLogger().logger()));
 
-        EXPECT_EQ(ReadFileAsInt(path, getLogger()), std::optional<int>(12));
+        EXPECT_EQ(ReadFileAsInt(path, getLogger().logger()), std::optional<int>(12));
     }
 
     TEST_F(FileUtilTest, ReadFileAsIntRejectsCharactersAfterTheNumber)
     {
         const std::string path = getPath("text.txt");
-        ASSERT_TRUE(WriteFile(path, std::string("12abc"), getLogger()));
+        ASSERT_TRUE(WriteFile(path, std::string("12abc"), getLogger().logger()));
 
-        EXPECT_EQ(ReadFileAsInt(path, getLogger()), std::nullopt);
+        EXPECT_EQ(ReadFileAsInt(path, getLogger().logger()), std::nullopt);
     }
 
     TEST_F(FileUtilTest, ReadFileAsIntRejectsAnUtf16File)
@@ -147,35 +151,35 @@ namespace
         ASSERT_TRUE(WriteFile(path,
                               "1\0"
                               "2\0"s,
-                              getLogger()));
-        EXPECT_EQ(ReadFileAsInt(path, getLogger()), std::nullopt);
+                              getLogger().logger()));
+        EXPECT_EQ(ReadFileAsInt(path, getLogger().logger()), std::nullopt);
 
         ASSERT_TRUE(WriteFile(path,
                               "\xFF\xFE"
                               "1\0"
                               "2\0"s,
-                              getLogger()));
-        EXPECT_EQ(ReadFileAsInt(path, getLogger()), std::nullopt);
+                              getLogger().logger()));
+        EXPECT_EQ(ReadFileAsInt(path, getLogger().logger()), std::nullopt);
     }
 
     TEST_F(FileUtilTest, ReadFileAsIntRejectsAnOutOfRangeNumber)
     {
         const std::string path = getPath("huge.txt");
-        ASSERT_TRUE(WriteFile(path, std::string("99999999999999999999"), getLogger()));
+        ASSERT_TRUE(WriteFile(path, std::string("99999999999999999999"), getLogger().logger()));
 
-        EXPECT_EQ(ReadFileAsInt(path, getLogger()), std::nullopt);
+        EXPECT_EQ(ReadFileAsInt(path, getLogger().logger()), std::nullopt);
     }
 
     TEST_F(FileUtilTest, ReadFileAsIntOfMissingFileFails)
     {
-        EXPECT_EQ(ReadFileAsInt(getPath("missing.txt"), getLogger()), std::nullopt);
+        EXPECT_EQ(ReadFileAsInt(getPath("missing.txt"), getLogger().logger()), std::nullopt);
     }
 
     TEST_F(FileUtilTest, CreateFileWithModeGivesAnOpenFile)
     {
         const std::string path = getPath("opened.txt");
 
-        auto file = CreateFile(path, getLogger(), std::ios::out);
+        auto file = CreateFile(path, getLogger().logger(), std::ios::out);
 
         ASSERT_NE(file, nullptr);
         EXPECT_TRUE(file->isOpen());
@@ -186,7 +190,8 @@ namespace
 
     TEST_F(FileUtilTest, CreateFileWithModeFailsWhenTheFileCannotBeOpened)
     {
-        EXPECT_EQ(CreateFile(getPath("missing/opened.txt"), getLogger(), std::ios::out), nullptr);
+        EXPECT_EQ(CreateFile(getPath("missing/opened.txt"), getLogger().logger(), std::ios::out),
+                  nullptr);
         EXPECT_EQ(getLogger().count(LogsLevel::ERR), 1U);
     }
 
@@ -194,7 +199,7 @@ namespace
     {
         const std::string path = getPath("closed.txt");
 
-        auto file = CreateFile(path, getLogger());
+        auto file = CreateFile(path, getLogger().logger());
 
         ASSERT_NE(file, nullptr);
         EXPECT_FALSE(file->isOpen());
@@ -206,7 +211,7 @@ namespace
     {
         const std::string path = getPath("temporary.txt");
 
-        auto file = CreateFile(path, getLogger(), std::ios::out, true);
+        auto file = CreateFile(path, getLogger().logger(), std::ios::out, true);
         ASSERT_NE(file, nullptr);
         EXPECT_TRUE(file->isTemporary());
         EXPECT_TRUE(std::filesystem::exists(path));

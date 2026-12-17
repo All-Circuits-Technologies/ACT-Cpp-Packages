@@ -6,7 +6,7 @@
 #include "act_files/file_path_util.hpp"
 
 #include "act_files/types/file_name_charset.hpp"
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_logger/logger.hpp"
 #include "act_text/string_util.hpp"
 #include "act_text/vector_string_util.hpp"
 
@@ -60,7 +60,7 @@ namespace act::files::FilePathUtil
 {
 bool ArePathsEqual(const std::string &path1,
                    const std::string &path2,
-                   const act::foundation::AbsLogger &logger)
+                   const act::logger::Logger &logger)
 {
     if (path1 == path2)
     {
@@ -149,7 +149,7 @@ bool IsOperatingSystemMetadataPath(const std::string &path)
 
 std::string SanitizeFileName(const std::string &name,
                              FileNameCharset::Enum charset,
-                             const act::foundation::AbsLogger &logger,
+                             const act::logger::Logger &logger,
                              const SanitizeFileNameOptions &options)
 {
     char replacementChar = options.replacementChar;
