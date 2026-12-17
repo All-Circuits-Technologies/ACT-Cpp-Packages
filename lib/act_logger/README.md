@@ -354,18 +354,23 @@ gives its own `__assert_func()`.
 `Logger` and `LogManager` replace `AbsLogger`, `LoggerHelper`, `LoggerManager` and the external
 loggers:
 
-| Before                                        | Now                                                       |
-| --------------------------------------------- | --------------------------------------------------------- |
-| `info(text)`, `infoStream() << x`             | The same                                                  |
-| `const AbsLogger &` in a signature            | `const Logger &`, by search and replace                   |
-| `class AbsLogger;`, `class LoggerHelper;`     | `class Logger;`, in `act::logger`                         |
-| `std::shared_ptr<LoggerHelper>`               | `Logger`, or `std::shared_ptr<Logger>` to keep the `->`   |
-| `parent.createSubLogger("x")`                 | `Logger("x", parent)`, or `std::make_shared<Logger>(...)` |
-| `LoggerManager` and its console               | A `LogManager`, an output, a layout and a root `Logger`   |
-| `setCslMinLogLevel()`, the level of a console | `setLevel()` on the root, `INFO` by default as before     |
-| A level by category name, wherever it is      | A level by full path, see [Levels](#levels)               |
-| A class that overrides a logger, in tests     | An output that records the lines                          |
-| `#include` of `abs_logger.hpp`                | `act_logger/logger.hpp`, and link `act_logger`            |
+| Before                                                                    | Now                                                                                                  |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `info(text)`, `infoStream() << x`                                         | The same                                                                                             |
+| `const AbsLogger &`, `LoggerHelper &` or `LoggerManager &` in a signature | `const Logger &`, by search and replace                                                              |
+| `class AbsLogger;`, `class LoggerHelper;`                                 | `class Logger;`, in `act::logger`                                                                    |
+| `std::shared_ptr<LoggerHelper>`                                           | `Logger`, or `std::shared_ptr<Logger>` to keep the `->`                                              |
+| `parent.createSubLogger("x")`                                             | `Logger("x", parent)`, or `std::make_shared<Logger>(...)`                                            |
+| `parent.createSubLogger("x", level)`                                      | The same, then `setLevel(level)`                                                                     |
+| `parent.createSubLogger(level)`                                           | `Logger("", parent)`, which keeps the path, then `setLevel(level)`                                   |
+| `LoggerManager` and its console                                           | A `LogManager`, a layout, a root `Logger` and `ConsoleLogOutput`, of the target `act_logger_console` |
+| A class derived from `AbsExternalLogger`                                  | One derived from `AbsLogOutput`, with a layout, see [Outputs and layouts](#outputs-and-layouts)      |
+| `MultiExternalLogger`                                                     | Several `addOutput()`                                                                                |
+| `setCslMinLogLevel()`, the level of a console                             | `setLevel()` on the root, `INFO` by default as before                                                |
+| A level by category name, wherever it is                                  | A level by full path, see [Levels](#levels)                                                          |
+| A class that overrides a logger, in tests                                 | An output that records the lines                                                                     |
+| `#include` of `abs_logger.hpp`                                            | `act_logger/logger.hpp`, and link `act_logger`                                                       |
+| `Finally<F>`, written with its type                                       | `Finally`, deduced, or `Finally<F, const Logger>`                                                    |
 
 A root without name leaves the paths as they were:
 
