@@ -9,4 +9,5 @@ act_add_unit_test(act_db_sqlite_tests
     test_sqlite_db_protect_service.cpp
     LIBS
     act_db_sqlite
+    act_test_common
 )

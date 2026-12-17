@@ -14,7 +14,7 @@
 
 namespace act::logger
 {
-class LoggerManager;
+class Logger;
 } // namespace act::logger
 
 namespace act::db::sqlite
@@ -31,12 +31,12 @@ class ASqLiteDbManager : public act::db::core::AbsDbManager
      * @param dbSlug The database slug used inside log traces.
      *               Slug should be lowercase and hyphenated (e.g. "foo-bar").
      * @param migrationDataDir The path to the migration data directory, if any
-     * @param loggerManager The logger manager to use to create loggers
+     * @param parentLogger The parent of the logger of the database; must outlive the manager
      */
     explicit ASqLiteDbManager(std::filesystem::path dbFilePath,
                               const std::string &dbSlug,
                               const std::optional<std::filesystem::path> &migrationDataDir,
-                              const act::logger::LoggerManager &loggerManager);
+                              const act::logger::Logger &parentLogger);
 
     /** @brief Destructor */
     ~ASqLiteDbManager() override = default;
