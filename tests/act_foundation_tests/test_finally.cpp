@@ -25,11 +25,11 @@ namespace
 
     TEST(FinallyTest, RunsTheFunctionOnceWhenGoingOutOfScope)
     {
-        act::tests::RecordingLogger logger;
+        const act::tests::RecordingLogger logger;
         int calls = 0;
 
         {
-            Finally finally([&calls]() { ++calls; }, logger);
+            Finally finally([&calls]() { ++calls; }, logger.logger());
             EXPECT_EQ(calls, 0);
         }
 
@@ -39,11 +39,11 @@ namespace
 
     TEST(FinallyTest, CancelPreventsTheFunctionFromRunning)
     {
-        act::tests::RecordingLogger logger;
+        const act::tests::RecordingLogger logger;
         int calls = 0;
 
         {
-            Finally finally([&calls]() { ++calls; }, logger);
+            Finally finally([&calls]() { ++calls; }, logger.logger());
             finally.cancel();
         }
 
@@ -52,11 +52,11 @@ namespace
 
     TEST(FinallyTest, CancellingTwiceKeepsTheFunctionDisabled)
     {
-        act::tests::RecordingLogger logger;
+        const act::tests::RecordingLogger logger;
         int calls = 0;
 
         {
-            Finally finally([&calls]() { ++calls; }, logger);
+            Finally finally([&calls]() { ++calls; }, logger.logger());
             finally.cancel();
             finally.cancel();
         }
@@ -66,10 +66,11 @@ namespace
 
     TEST(FinallyTest, ExceptionThrownByTheFunctionIsLoggedAsAnError)
     {
-        act::tests::RecordingLogger logger;
+        const act::tests::RecordingLogger logger;
 
-        EXPECT_NO_THROW(
-            { Finally finally([]() { throw std::runtime_error("cleanup failed"); }, logger); });
+        EXPECT_NO_THROW({
+            Finally finally([]() { throw std::runtime_error("cleanup failed"); }, logger.logger());
+        });
 
         EXPECT_EQ(logger.count(act::foundation::LogsLevel::ERR), 1U);
         EXPECT_TRUE(logger.contains(act::foundation::LogsLevel::ERR, "cleanup failed"));
@@ -77,12 +78,12 @@ namespace
 
     TEST(FinallyTest, NestedObjectsRunInReverseOrderOfCreation)
     {
-        act::tests::RecordingLogger logger;
+        const act::tests::RecordingLogger logger;
         std::string order;
 
         {
-            Finally outer([&order]() { order += "outer;"; }, logger);
-            Finally inner([&order]() { order += "inner;"; }, logger);
+            Finally outer([&order]() { order += "outer;"; }, logger.logger());
+            Finally inner([&order]() { order += "inner;"; }, logger.logger());
         }
 
         EXPECT_EQ(order, "inner;outer;");
