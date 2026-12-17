@@ -8,6 +8,10 @@ act_add_unit_test(act_logger_tests
     SOURCES
     test_abs_external_logger.cpp
     test_abs_logger_manager.cpp
+    test_log_levels.cpp
+    test_log_manager.cpp
+    test_logger.cpp
+    test_logger_${ACT_TEXT}.cpp
     test_logger_helper.cpp
     test_logger_manager.cpp
     test_multi_external_logger.cpp
@@ -23,6 +27,10 @@ act_add_unit_test(act_logger_tests
 if(TARGET act_logger_fixed)
     act_add_unit_test(act_logger_fixed_tests
         SOURCES
+        test_log_levels.cpp
+        test_log_manager.cpp
+        test_logger.cpp
+        test_logger_fixed.cpp
         test_text.cpp
         test_text_fixed.cpp
         LIBS

@@ -71,6 +71,8 @@ CheckOptions: {
         cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor: true,
         cppcoreguidelines-special-member-functions.AllowImplicitlyDeletedCopyOrMove: true,
         cppcoreguidelines-special-member-functions.AllowMissingMoveFunctionsWhenCopyIsDeleted: true,
+        # modernize-use-scoped-lock: libstdc++ has no std::scoped_lock for a target without threads
+        modernize-use-scoped-lock.WarnOnSingleLocks: false,
         # readability-identifier-naming for naming convention. ClassConstexprCase and
         # StaticConstexprVariableCase arrive with clang-tidy 22 (--verify-config rejects them on 21):
         # add them with the version bump. Until then a static constexpr member is a class

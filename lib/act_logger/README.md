@@ -11,6 +11,7 @@ act_foundation (`AbsLogger`, `LogsLevel`, `LoggerStream`).
 ## Dependencies
 
 - act_foundation
+- act_os
 - act_text
 - [ETL](https://www.etlcpp.com/) 20.49, only when `ACT_TEXT` is `fixed`
 
@@ -21,6 +22,50 @@ act_foundation (`AbsLogger`, `LogsLevel`, `LoggerStream`).
 - **Printers:** Abstract external logger interface, standard console logger
 - **Services:** Abstract logger manager, logger manager implementation
 - **Text:** The text of a message, built with or without heap
+- **Loggers:** `Logger`, `LogManager`, `LogLevelRule`, with the outputs and layouts of the project
+
+## Loggers
+
+`Logger` works on a PC and on a microcontroller. It allocates nothing when `ACT_TEXT` is `fixed`.
+
+```cpp
+act::logger::DefaultLogLayout layout;
+MyOutput output(layout); // Derives from act::logger::AbsLogOutput
+act::logger::LogManager manager;
+manager.addOutput(output);
+
+act::logger::Logger app("app", manager);
+act::logger::Logger motor("motor", app);
+
+motor.error("stalled"); // [ERROR] [app/motor] stalled
+```
+
+Each object is declared before those that use it, and outlives them. Destroying a logger before its
+children is an `assert()`. On a microcontroller, the one of newlib links `printf` and the heap: define
+`NDEBUG`, or give your own `__assert_func()`.
+
+A name holds 32 characters and a path 96: what does not fit is cut.
+
+### Levels
+
+A root starts at `INFO`. A child follows its parent until it has its own level, from one of these:
+
+- `Logger::setLevel()`
+- `LogManager::setLevel("app/motor", level)`, which returns `false` when no logger has this path
+- A `LogLevelRule`, given to `LogManager::addRule()`. It also applies to the loggers created later,
+  and to the paths that start with its own: `app/gpio` applies to `app/gpio/led`. The rule with the
+  longest path wins.
+
+A level set later replaces the one the logger had.
+
+### Outputs and layouts
+
+An output derives from `AbsLogOutput` and sends whole lines, one at a time. It has a layout and a
+minimum level. A layout derives from `AbsLogLayout` and writes the line: it adds the time, if any.
+
+- **They must not log**, nor call code that logs: the thread would block.
+- With `std`, what they throw is dropped, and the line with it. With `fixed`, they must not throw.
+- With `fixed`, a layout can add 48 characters to the path and the message.
 
 ## Building a text
 
@@ -28,7 +73,7 @@ The CMake option `ACT_TEXT` chooses, for the whole build, how `act_logger/text.h
 text of a message. It takes a keyword and not a target, as the engines belong to this library:
 
 | `ACT_TEXT`        | Built with                             | Length                        |
-| ----------------- | ------------------------------------- | ----------------------------- |
+| ----------------- | -------------------------------------- | ----------------------------- |
 | `std`, by default | `std::format` and `std::ostringstream` | Any                           |
 | `fixed`           | ETL, without heap, exception or RTTI   | `ACT_LOG_MESSAGE_LENGTH`, 160 |
 

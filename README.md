@@ -150,9 +150,16 @@ as a firmware is, hold no function of the heap. The CI runs these commands on ev
 Each library can be integrated into your CMake project using `add_subdirectory()`:
 
 ```cmake
-add_subdirectory(path/to/act_cpp_packages/lib/act_logger)
+add_subdirectory(path/to/act_cpp_packages/lib/act_files act_files)
+add_subdirectory(path/to/act_cpp_packages/lib/act_foundation act_foundation)
+add_subdirectory(path/to/act_cpp_packages/lib/act_logger act_logger)
+add_subdirectory(path/to/act_cpp_packages/lib/act_os act_os)
+add_subdirectory(path/to/act_cpp_packages/lib/act_text act_text)
 target_link_libraries(your_target PRIVATE act_logger)
 ```
+
+A library does not add those it depends on: add them too, in any order. Every library that logs
+needs `act_logger`, and so `act_os`. A missing one shows as a header that is not found.
 
 ## Development
 

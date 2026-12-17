@@ -15,7 +15,7 @@
 #
 # Each engine is a folder of text/, with headers of the same names.
 #
-# Dependencies: act_foundation, act_text, and etl when ACT_TEXT is fixed
+# Dependencies: act_foundation, act_os, act_text, and etl when ACT_TEXT is fixed
 # -----------------------------------------------------------------------------
 
 # Keep the options a project sets as normal variables, even if it asks for an older CMake
@@ -35,6 +35,10 @@ endif()
 # -----------------------------------------------------------------------------
 function(act_logger_add_library library_name engine)
     add_library(${library_name} STATIC
+        src/default_log_layout.cpp
+        src/log_manager.cpp
+        src/logger.cpp
+
         # Helpers
         src/helpers/logger_helper.cpp
         src/helpers/multi_external_logger.cpp
@@ -69,6 +73,7 @@ function(act_logger_add_library library_name engine)
     target_link_libraries(${library_name}
         PUBLIC
         act_foundation
+        act_os
         act_text
     )
 
