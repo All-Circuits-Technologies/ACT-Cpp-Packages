@@ -51,6 +51,7 @@ ETL formats the other values. What it would write wrongly, or almost without end
 | A width padded with zeros above 10            | `{:012}`          |
 | A width above `ACT_LOG_MESSAGE_LENGTH`        | `{:1000}`         |
 | An alignment character used as the fill       | `{:<<5}`          |
+| A number or a `bool` written as a character   | `{:c}`            |
 
 These build, with another result than `std::format`:
 
@@ -65,8 +66,8 @@ These build, with another result than `std::format`:
 When the project defines `DEBUG` or `ETL_DEBUG`, ETL checks the format again with `assert()`, which
 stops the program on these:
 
-- `{:c}` of a `bool`, `{:s}` of a `char`
-- A sign, `#` or `0` for a value written as a character: `{:05}` of a `char`, `{:+c}` of an integer
+- `{:s}` of a `char`
+- A sign, `#` or `0` for a `char` written as a character: `{:05}`, `{:+c}`
 - A precision for a `char` written as a number: `{:.3d}`
 
 On a microcontroller, the `assert()` of newlib also links `printf` and the heap, unless the project

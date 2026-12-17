@@ -42,6 +42,9 @@ inline void aWidthPaddedWithZerosAboveTenIsNotSupported()
 inline void aWidthAboveTheLengthOfAMessageIsNotSupported()
 {
 }
+inline void onlyACharCanBeWrittenAsACharacter()
+{
+}
 inline void aFloatTakesNoOtherFormatThanNothingOrFOrDotOneDigitF()
 {
 }
@@ -74,8 +77,12 @@ consteval void checkFloatSpec(std::string_view spec)
     }
 }
 
-/** @brief Stop the build on a format that ETL accepts, but writes wrongly or almost without end */
-consteval void checkSpec(std::string_view spec)
+/**
+ * @brief Stop the build on a format that ETL accepts, but writes wrongly or almost without end
+ * @param spec What follows the colon
+ * @param isChar True when the argument is a char
+ */
+consteval void checkSpec(std::string_view spec, bool isChar)
 {
     constexpr std::string_view ALIGNMENTS{"<>^"};
     constexpr std::string_view SIGNS{"+- "};
@@ -115,6 +122,11 @@ consteval void checkSpec(std::string_view spec)
     {
         aWidthAboveTheLengthOfAMessageIsNotSupported();
     }
+    // ETL keeps one byte of a larger integer
+    if (!isChar && spec.ends_with('c'))
+    {
+        onlyACharCanBeWrittenAsACharacter();
+    }
 }
 
 /**
@@ -127,6 +139,8 @@ consteval void checkFormat(std::string_view text)
     // One more, since an array of zero element has no index
     constexpr std::array<bool, sizeof...(TArgs) + 1> IS_FLOAT{
         std::floating_point<std::remove_cvref_t<TArgs>>...};
+    constexpr std::array<bool, sizeof...(TArgs) + 1> IS_CHAR{
+        std::same_as<std::remove_cvref_t<TArgs>, char>...};
 
     FormatReader reader{text};
     while (!reader.isAtEnd())
@@ -147,7 +161,7 @@ consteval void checkFormat(std::string_view text)
         }
         else
         {
-            checkSpec(piece.spec);
+            checkSpec(piece.spec, IS_CHAR.at(piece.argument));
         }
     }
 }

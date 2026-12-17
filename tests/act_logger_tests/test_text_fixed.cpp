@@ -119,6 +119,13 @@ namespace
     static_assert(!FormatBuilds<"{:*>1000000000}", std::string_view>);
     static_assert(FormatBuilds<"{:160}", int>);
 
+    // A number written as a character
+    static_assert(!FormatBuilds<"{:c}", int>);
+    static_assert(!FormatBuilds<"{:>5c}", std::uint8_t>);
+    static_assert(!FormatBuilds<"{:c}", bool>);
+    static_assert(FormatBuilds<"{:c}", char> && FormatBuilds<"{0:c} {1:d}", char, int>);
+    static_assert(FormatBuilds<"{:c<5}", int>, "c is the fill character");
+
     // Only the decimals of a float can be chosen
     static_assert(FormatBuilds<"{}", double> && FormatBuilds<"{:}", float>);
     static_assert(FormatBuilds<"{:f}", double> && FormatBuilds<"{1:.2f} {0}", int, float>);
