@@ -17,6 +17,7 @@ applications developed by All-Circuits Technologies.
   - [Build All Libraries](#build-all-libraries)
   - [Build Options](#build-options)
   - [Run the Tests](#run-the-tests)
+  - [Build for a Cortex-M4](#build-for-a-cortex-m4)
   - [Use Individual Libraries](#use-individual-libraries)
 - [Development](#development)
   - [Development Container](#development-container)
@@ -116,6 +117,24 @@ A build configured without the presets (`cmake -DBUILD_TESTS=ON ..`) looks for G
 system instead, and skips the tests that need the FreeRTOS kernel if it does not find it.
 
 The CI runs the same three commands on every push.
+
+### Build for a Cortex-M4
+
+The `cortex-m4` preset builds the libraries that support a microcontroller, `act_foundation` and
+`act_os` with its FreeRTOS port, in `build/cortex-m4/`:
+
+```bash
+cmake --preset cortex-m4
+cmake --build --preset cortex-m4
+ctest --preset cortex-m4
+```
+
+It needs the `arm-none-eabi` GCC on the `PATH`, with newlib and libstdc++ (on Debian,
+`gcc-arm-none-eabi`, `libnewlib-arm-none-eabi` and `libstdc++-arm-none-eabi-newlib`), and fetches
+the FreeRTOS kernel.
+
+The tests run on the PC: they check that the images of [`tests/embedded/`](tests/embedded/), linked
+as a firmware is, hold no function of the heap. The CI runs these commands on every push too.
 
 ### Use Individual Libraries
 

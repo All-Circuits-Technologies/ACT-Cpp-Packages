@@ -44,15 +44,22 @@ macro(_act_provide_gtest)
 endmacro()
 
 # The kernel has no installed CMake package: `freertos_kernel` is the name its own sources give. It
-# is fetched for the unit tests, which run it on a PC with its POSIX port and their configuration.
+# is fetched for the tests, with their configuration: the unit tests run it on a PC with its POSIX
+# port, and the images of tests/embedded link its Cortex-M4 port.
 macro(_act_provide_freertos_kernel)
     # The project is in C++ only
     enable_language(C)
-    set(FREERTOS_PORT GCC_POSIX CACHE STRING "" FORCE)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
+        set(FREERTOS_PORT GCC_ARM_CM4F CACHE STRING "" FORCE)
+        set(_act_freertos_config ${CMAKE_SOURCE_DIR}/tests/embedded/config)
+    else()
+        set(FREERTOS_PORT GCC_POSIX CACHE STRING "" FORCE)
+        set(_act_freertos_config ${CMAKE_SOURCE_DIR}/tests/act_os_tests/freertos/config)
+    endif()
     add_library(freertos_config INTERFACE)
     target_include_directories(freertos_config SYSTEM
         INTERFACE
-        ${CMAKE_SOURCE_DIR}/tests/act_os_tests/freertos/config
+        ${_act_freertos_config}
     )
     FetchContent_Declare(
         freertos_kernel
@@ -77,7 +84,9 @@ macro(_act_fetch_provider method package_name)
     if("${package_name}" STREQUAL "GTest")
         _act_provide_gtest()
         set(GTest_FOUND TRUE)
-    elseif("${package_name}" STREQUAL "FreeRTOS-Kernel" AND UNIX)
+    elseif("${package_name}" STREQUAL "FreeRTOS-Kernel"
+        AND (UNIX OR CMAKE_SYSTEM_NAME STREQUAL "Generic")
+    )
         _act_provide_freertos_kernel()
         set(FreeRTOS-Kernel_FOUND TRUE)
     endif()

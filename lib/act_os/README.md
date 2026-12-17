@@ -83,6 +83,9 @@ What it guarantees:
 - Before the scheduler starts, `lock()` and `unlock()` do nothing and `try_lock()` returns true.
 - A task that holds a mutex is raised to the priority of the highest one that waits for it.
 
+Since GCC 14, the standard library of a toolchain without threads, such as `arm-none-eabi`, has no
+`std::scoped_lock`. Use `std::lock_guard` there.
+
 `act_os_freertos` is not installed by `cmake --install`.
 
 ## Adding a port

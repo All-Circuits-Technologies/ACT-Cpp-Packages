@@ -16,12 +16,26 @@
                 "BUILD_TESTS": "ON",
                 "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/dependencies/fetch_provider.cmake"
             }
+        },
+        {
+            "name": "cortex-m4",
+            "displayName": "Cortex-M4 (MinSizeRel, with the images)",
+            "inherits": "dev",
+            "toolchainFile": "${sourceDir}/cmake/toolchains/cortex-m4.cmake",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "MinSizeRel",
+                "ACT_OS_PORT": "act_os_freertos"
+            }
         }
     ],
     "buildPresets": [
         {
             "name": "dev",
             "configurePreset": "dev"
+        },
+        {
+            "name": "cortex-m4",
+            "configurePreset": "cortex-m4"
         }
     ],
     "testPresets": [
@@ -31,6 +45,11 @@
             "output": {
                 "outputOnFailure": true
             }
+        },
+        {
+            "name": "cortex-m4",
+            "inherits": "dev",
+            "configurePreset": "cortex-m4"
         }
     ]
 }
