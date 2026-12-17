@@ -14,7 +14,8 @@ This module provides utilities for float, double and integer values.
 
 - **FloatUtil:** Utilities for float conversions
 - **DoubleUtil:** Utilities for double conversions
-- **IntegerUtil:** Utilities for integer conversions (checked cast, hexadecimal string parsing)
+- **IntegerUtil:** Utilities for integer conversions (checked cast, hexadecimal string parsing,
+  conversion of a double)
 
 ## Dependencies
 

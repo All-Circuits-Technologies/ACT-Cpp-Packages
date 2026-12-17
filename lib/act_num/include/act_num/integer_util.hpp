@@ -6,6 +6,7 @@
 
 #include <charconv>
 #include <concepts>
+#include <limits>
 #include <optional>
 #include <string_view>
 #include <system_error>
@@ -100,6 +101,48 @@ std::optional<To> FromHexString(std::string_view hex) noexcept
     }
 
     return value;
+}
+
+/**
+ * @brief Convert a double to an integer type when it holds a whole number which fits, nullopt
+ *        otherwise
+ * @tparam To The integer type to convert to
+ * @param value The value to convert
+ * @return The value as a @p To when it is a whole number between the lowest and the largest value
+ *         of @p To, std::nullopt when it has a fractional part, is out of the range of @p To, is
+ *         NaN or is an infinity
+ * @note A static_cast truncates 2.7 to 2, and is undefined for a value out of the range of the
+ *       integer type, NaN and the infinities included. This function tells it, so that the caller
+ *       refuses the value. Negative zero is the whole number zero.
+ * @note The limits are exact for 64-bit types too: the largest value of a 64-bit type is not a
+ *       double and becomes the next power of two when it is converted to one (2^64 for uint64_t),
+ *       so a comparison with it would accept that out of range value. The range is checked
+ *       against the power of two above the largest value, which a double holds exactly.
+ * @note Usable in a constant expression.
+ * @note @p To must be a CastableInteger, neither bool nor a character type.
+ */
+template <CastableInteger To>
+constexpr std::optional<To> FromDouble(double value) noexcept
+{
+    /* The first number above the range of To: 2^digits, which a double holds exactly */
+    constexpr double ABOVE_LARGEST{
+        2.0 * static_cast<double>(To{1} << (std::numeric_limits<To>::digits - 1))};
+    constexpr double LOWEST{static_cast<double>(std::numeric_limits<To>::lowest())};
+
+    /* Written so that NaN, for which every comparison is false, is refused as well */
+    if (!(value >= LOWEST && value < ABOVE_LARGEST))
+    {
+        return std::nullopt;
+    }
+
+    /* In the range, the conversion is defined: the value is whole when it comes back unchanged */
+    const To converted{static_cast<To>(value)};
+    if (static_cast<double>(converted) != value)
+    {
+        return std::nullopt;
+    }
+
+    return converted;
 }
 
 } // namespace act::num::IntegerUtil
