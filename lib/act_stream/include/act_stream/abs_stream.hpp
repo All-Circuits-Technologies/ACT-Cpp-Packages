@@ -157,7 +157,7 @@ class AbsStream
     /** @brief What becomes of a subscription that is detached */
     enum class Detach : std::uint8_t
     {
-        /** @brief It stays alive: the delivery that calls it finishes the detach */
+        /** @brief It stays alive: the outermost delivery that calls it finishes the detach */
         CANCEL,
 
         /** @brief It is about to disappear: nothing may touch it afterwards */
@@ -167,23 +167,24 @@ class AbsStream
     /* ## Methods */
   private:
     /**
-     * @brief End the call of a frame, and finish the detach its callback asked for
+     * @brief End the call of the innermost frame, and finish the detach its callback asked for
      *
-     * It is also finished in every other frame that calls the same subscription.
+     * If an outer frame calls the same subscription, its callback still runs: that frame finishes
+     * the detach. Until then the subscription keeps its stream, so another thread that detaches it
+     * waits.
      */
     void endCall(Frame &frame)
     {
         if ((frame.current != nullptr) && frame.currentDetached)
         {
-            StreamSubscription<T> *node = frame.current;
-            node->m_stream.store(nullptr);
-            for (Frame *other = m_frames; other != nullptr; other = other->outer)
+            const Frame *outer = frame.outer;
+            while ((outer != nullptr) && (outer->current != frame.current))
             {
-                if (other->current == node)
-                {
-                    other->current = nullptr;
-                    other->currentDetached = false;
-                }
+                outer = outer->outer;
+            }
+            if (outer == nullptr)
+            {
+                frame.current->m_stream.store(nullptr);
             }
         }
         frame.current = nullptr;

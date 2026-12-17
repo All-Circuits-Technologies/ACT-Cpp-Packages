@@ -17,6 +17,8 @@
 #include <atomic>
 #include <chrono>
 #include <deque>
+#include <optional>
+#include <stdexcept>
 
 #include <gtest/gtest.h>
 
@@ -131,6 +133,108 @@ namespace
         }
 
         EXPECT_TRUE(doneWhenSubscribed.load());
+    }
+
+    /** @brief A callback that emits again, and whose innermost call cancels its subscription */
+    struct NestedSelfCancel
+    {
+        Stream<int> stream;
+
+        /** @brief The subscription of the callback */
+        std::optional<StreamSubscription<int>> own;
+
+        /** @brief The emissions nested in the first one */
+        int nestedNb;
+
+        /** @brief Whether the innermost call throws, up to the outermost one */
+        bool isThrowing;
+
+        /** @brief The outermost call has nothing nested in it any more */
+        std::atomic<bool> unnested{false};
+
+        /** @brief The outermost call is about to return */
+        std::atomic<bool> done{false};
+
+        /** @brief The callback, called with the number of emissions its own is nested in */
+        void onLevel(int level)
+        {
+            if (level == nestedNb)
+            {
+                // NOLINTNEXTLINE(bugprone-unchecked-optional-access): filled before the emission
+                own.value().cancel();
+                if (isThrowing)
+                {
+                    throw std::runtime_error("the innermost call throws");
+                }
+                return;
+            }
+            if (level > 0)
+            {
+                stream.emit(level + 1);
+                return;
+            }
+
+            try
+            {
+                stream.emit(level + 1);
+            }
+            catch (const std::runtime_error &)
+            {
+                EXPECT_TRUE(isThrowing);
+            }
+            unnested.store(true);
+            os::SleepMs(HOLD_MS);
+            done.store(true);
+        }
+    };
+
+    /**
+     * @brief End a subscription from another thread, while the outermost call of its callback still
+     *        runs after an inner one cancelled it
+     * @param end Cancels or destroys the subscription
+     * @return Whether the outermost call was done when end returned
+     */
+    bool WaitsAfterNestedSelfCancel(int nestedNb,
+                                    bool isThrowing,
+                                    void (*end)(std::optional<StreamSubscription<int>> &))
+    {
+        NestedSelfCancel nested{.nestedNb = nestedNb, .isThrowing = isThrowing};
+        nested.own =
+            nested.stream.subscribe([&nested](const int &level) { nested.onLevel(level); });
+        std::atomic<bool> doneWhenEnded{false};
+
+        {
+            const os::TestThread other([&] {
+                WaitFor(nested.unnested);
+                end(nested.own);
+                doneWhenEnded.store(nested.done.load());
+            });
+            nested.stream.emit(0);
+        }
+
+        return doneWhenEnded.load();
+    }
+
+    TEST(StreamThreadsTest, CancelAfterANestedSelfCancelWaits)
+    {
+        const auto cancel = [](std::optional<StreamSubscription<int>> &own) {
+            own.value().cancel();
+        };
+
+        EXPECT_TRUE(WaitsAfterNestedSelfCancel(1, false, cancel));
+        EXPECT_TRUE(WaitsAfterNestedSelfCancel(3, false, cancel));
+        EXPECT_TRUE(WaitsAfterNestedSelfCancel(1, true, cancel));
+        EXPECT_TRUE(WaitsAfterNestedSelfCancel(3, true, cancel));
+    }
+
+    TEST(StreamThreadsTest, DestructionAfterANestedSelfCancelWaits)
+    {
+        const auto destroy = [](std::optional<StreamSubscription<int>> &own) { own.reset(); };
+
+        EXPECT_TRUE(WaitsAfterNestedSelfCancel(1, false, destroy));
+        EXPECT_TRUE(WaitsAfterNestedSelfCancel(3, false, destroy));
+        EXPECT_TRUE(WaitsAfterNestedSelfCancel(1, true, destroy));
+        EXPECT_TRUE(WaitsAfterNestedSelfCancel(3, true, destroy));
     }
 
     /** @brief What the callback of concurrent emissions counts */

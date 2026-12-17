@@ -12,7 +12,9 @@
 #include "act_stream/stream_subscription.hpp"
 
 #include <array>
+#include <cstdint>
 #include <deque>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -531,6 +533,116 @@ namespace
         m_a.reset();
         m_stream.emit(4);
         EXPECT_EQ(take(), Log{"b4"});
+    }
+
+    /** @brief What the outermost call does once an inner one has cancelled its subscription */
+    enum class Outer : std::uint8_t
+    {
+        CANCEL,
+        DESTROY,
+        REBIND,
+        MOVE,
+    };
+
+    /** @brief A callback that emits again, and whose innermost call cancels its subscription */
+    struct NestedSelfCancel
+    {
+        /** @brief On the heap, so that AddressSanitizer sees a subscription that still uses it */
+        std::unique_ptr<Stream<int>> stream = std::make_unique<Stream<int>>();
+
+        Holder own;
+        Holder movedTo;
+        Outer outer;
+
+        /** @brief The emissions nested in the first one */
+        int nestedNb;
+
+        /** @brief Whether the innermost call throws, up to the outermost one */
+        bool isThrowing;
+
+        int callsNb = 0;
+        int newCallsNb = 0;
+
+        /** @brief The callback, called with the number of emissions its own is nested in */
+        void onLevel(int level)
+        {
+            ++callsNb;
+            if (level == nestedNb)
+            {
+                // NOLINTNEXTLINE(bugprone-unchecked-optional-access): always filled
+                own.value().cancel();
+                if (isThrowing)
+                {
+                    throw std::runtime_error("the innermost call throws");
+                }
+                return;
+            }
+            if (level > 0)
+            {
+                stream->emit(level + 1);
+                return;
+            }
+
+            try
+            {
+                stream->emit(level + 1);
+            }
+            catch (const std::runtime_error &)
+            {
+                EXPECT_TRUE(isThrowing);
+            }
+            endOuter();
+        }
+
+        void endOuter()
+        {
+            switch (outer)
+            {
+                case Outer::CANCEL:
+                    // NOLINTNEXTLINE(bugprone-unchecked-optional-access): always filled
+                    own.value().cancel();
+                    break;
+                case Outer::DESTROY:
+                    own.reset();
+                    break;
+                case Outer::REBIND:
+                    own = stream->subscribe([this](const int &) { ++newCallsNb; });
+                    break;
+                case Outer::MOVE:
+                    // NOLINTNEXTLINE(bugprone-unchecked-optional-access): always filled
+                    movedTo.emplace(std::move(own.value()));
+                    break;
+            }
+        }
+    };
+
+    /** @brief Emit twice on a NestedSelfCancel, then destroy its stream before its subscriptions */
+    void CheckNestedSelfCancel(Outer outer, int nestedNb, bool isThrowing)
+    {
+        NestedSelfCancel nested{.outer = outer, .nestedNb = nestedNb, .isThrowing = isThrowing};
+        nested.own =
+            nested.stream->subscribe([&nested](const int &level) { nested.onLevel(level); });
+
+        nested.stream->emit(0);
+        EXPECT_EQ(nested.callsNb, nestedNb + 1);
+
+        nested.stream->emit(0);
+        EXPECT_EQ(nested.callsNb, nestedNb + 1);
+        EXPECT_EQ(nested.newCallsNb, outer == Outer::REBIND ? 1 : 0);
+
+        nested.stream.reset();
+    }
+
+    TEST_F(StreamTest, OuterCallEndsItsSubscriptionAfterANestedSelfCancel)
+    {
+        for (const Outer outer : {Outer::CANCEL, Outer::DESTROY, Outer::REBIND, Outer::MOVE})
+        {
+            for (const int nestedNb : {1, 2, 3})
+            {
+                CheckNestedSelfCancel(outer, nestedNb, false);
+                CheckNestedSelfCancel(outer, nestedNb, true);
+            }
+        }
     }
 
     TEST_F(StreamTest, StreamDestroyedBeforeItsSubscriptionsLeavesThemEmpty)
