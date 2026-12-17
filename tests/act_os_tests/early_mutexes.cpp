@@ -8,10 +8,13 @@
 #include "act_os/mutex.hpp"
 #include "act_os/notification.hpp"
 #include "act_os/recursive_mutex.hpp"
+#include "act_os/thread.hpp"
 
 #include "before_scheduler.hpp"
 #include "fake_interrupt.hpp"
+#include "test_threads.hpp"
 
+#include <atomic>
 #include <mutex>
 
 namespace act::os
@@ -24,6 +27,8 @@ constinit CriticalSection EARLY_SECTION;
 constinit bool IS_EARLY_TRY_LOCK_OK = false;
 constinit int EARLY_SECTION_USES_NB = 0;
 constinit Notification EARLY_NOTIFICATION;
+Thread &EARLY_THREAD = *new Thread; // NOLINT(cppcoreguidelines-owning-memory): never destroyed
+constinit std::atomic<bool> IS_EARLY_THREAD_RUN = false;
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 
 void UseBeforeTheScheduler()
@@ -46,6 +51,8 @@ void UseBeforeTheScheduler()
     RunAsInterrupt(useSection);
 
     EARLY_NOTIFICATION.notify();
+
+    EARLY_THREAD.start(TestConfig(EARLY_STACK), []() { IS_EARLY_THREAD_RUN = true; });
 }
 
 } // namespace act::os

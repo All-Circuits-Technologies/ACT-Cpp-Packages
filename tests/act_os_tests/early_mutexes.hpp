@@ -8,6 +8,9 @@
 #include "act_os/mutex.hpp"
 #include "act_os/notification.hpp"
 #include "act_os/recursive_mutex.hpp"
+#include "act_os/thread.hpp"
+
+#include <atomic>
 
 namespace act::os
 {
@@ -27,6 +30,16 @@ extern constinit int EARLY_SECTION_USES_NB;
 
 /** @brief Notified before the scheduler starts, then waited for by a test */
 extern constinit Notification EARLY_NOTIFICATION;
+
+/**
+ * @brief Started before the scheduler, then joined by a test
+ *
+ * It is never destroyed: the other tests do not join it, and there is no scheduler after main.
+ */
+extern Thread &EARLY_THREAD;
+
+/** @brief Set by the body of EARLY_THREAD */
+extern constinit std::atomic<bool> IS_EARLY_THREAD_RUN;
 
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 

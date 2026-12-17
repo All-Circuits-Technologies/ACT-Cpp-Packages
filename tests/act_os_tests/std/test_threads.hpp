@@ -4,7 +4,10 @@
 
 #pragma once
 
+#include "act_os/thread.hpp"
+
 #include <chrono>
+#include <cstddef>
 #include <functional>
 #include <thread>
 #include <utility>
@@ -35,6 +38,16 @@ class TestThread
   private:
     std::thread m_thread;
 };
+
+/**
+ * @brief Get the config of a thread
+ *
+ * The argument is for the ports where each thread that runs needs its own stack.
+ */
+inline ThreadConfig TestConfig(std::size_t /*stack*/ = 0)
+{
+    return {.name = "test"};
+}
 
 /** @brief Make the calling thread sleep. With 0, it only lets the others run */
 inline void SleepMs(int durationMs)
