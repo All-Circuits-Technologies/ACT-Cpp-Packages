@@ -17,12 +17,20 @@
  * which is not a digit anywhere in the string, a prefix, a sign, a space, or a number above the
  * type are refused; only the given view is read; and a type which is not unsigned is refused at
  * compile time.
+ *
+ * Covers the conversion of a double to an integer type: a whole number which fits is converted,
+ * limits included, whatever the signedness and the width of the type; a number with a fractional
+ * part, out of the range of the type, NaN or an infinity is refused, instead of being truncated or
+ * left undefined like a static_cast does; the limits of the 64-bit types are exact, though their
+ * largest value is not a double; the conversion is usable in a constant expression; and bool and
+ * the character types are refused at compile time.
  */
 
 #include "act_num/integer_util.hpp"
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -46,6 +54,14 @@ namespace
     /** @brief Tell whether FromHexString<To>() compiles */
     template <typename To>
     concept CanFromHexString = requires(std::string_view hex) { FromHexString<To>(hex); };
+
+    /** @brief 2^63 and 2^64: the doubles which the largest values of the 64-bit types give */
+    constexpr double TWO_POW_63{9223372036854775808.0};
+    constexpr double TWO_POW_64{18446744073709551616.0};
+
+    /** @brief Tell whether FromDouble<To>() compiles */
+    template <typename To>
+    concept CanFromDouble = requires(double value) { FromDouble<To>(value); };
 
     TEST(IntegerUtilTest, CheckedCastKeepsAValueWhichFitsTheTargetType)
     {
@@ -348,6 +364,200 @@ namespace
         static_assert(!CanFromHexString<const std::uint32_t>);
         static_assert(!CanFromHexString<float>);
         static_assert(!CanFromHexString<double>);
+    }
+
+    TEST(IntegerUtilTest, FromDoubleKeepsAWholeNumberWhichFitsTheTargetType)
+    {
+        EXPECT_EQ(FromDouble<std::uint32_t>(517675.0), std::optional<std::uint32_t>{517675U});
+        EXPECT_EQ(FromDouble<std::uint8_t>(42.0), std::optional<std::uint8_t>{42U});
+        EXPECT_EQ(FromDouble<std::int32_t>(-517675.0), std::optional<std::int32_t>{-517675});
+        EXPECT_EQ(FromDouble<std::int64_t>(-1.0), std::optional<std::int64_t>{-1});
+        EXPECT_EQ(FromDouble<std::uint32_t>(1.0), std::optional<std::uint32_t>{1U});
+        EXPECT_EQ(FromDouble<std::uint32_t>(0.0), std::optional<std::uint32_t>{0U});
+    }
+
+    TEST(IntegerUtilTest, FromDoubleKeepsBothLimitsOfTheTargetType)
+    {
+        EXPECT_EQ(FromDouble<std::uint8_t>(255.0), std::optional<std::uint8_t>{0xFFU});
+        EXPECT_EQ(FromDouble<std::uint16_t>(65535.0), std::optional<std::uint16_t>{0xFFFFU});
+        EXPECT_EQ(FromDouble<std::uint32_t>(4294967295.0),
+                  std::optional<std::uint32_t>{UINT32_HIGHEST});
+        EXPECT_EQ(FromDouble<std::int8_t>(127.0), std::optional<std::int8_t>{INT8_HIGHEST});
+        EXPECT_EQ(FromDouble<std::int8_t>(-128.0), std::optional<std::int8_t>{INT8_LOWEST});
+        EXPECT_EQ(FromDouble<std::int32_t>(2147483647.0),
+                  std::optional<std::int32_t>{std::numeric_limits<std::int32_t>::max()});
+        EXPECT_EQ(FromDouble<std::int32_t>(-2147483648.0),
+                  std::optional<std::int32_t>{std::numeric_limits<std::int32_t>::lowest()});
+    }
+
+    TEST(IntegerUtilTest, FromDoubleRefusesANumberAboveTheTargetType)
+    {
+        EXPECT_FALSE(FromDouble<std::uint8_t>(256.0).has_value());
+        EXPECT_FALSE(FromDouble<std::uint32_t>(4294967296.0).has_value());
+        EXPECT_FALSE(FromDouble<std::int8_t>(128.0).has_value());
+        EXPECT_FALSE(FromDouble<std::int32_t>(2147483648.0).has_value());
+        EXPECT_FALSE(FromDouble<std::uint32_t>(1e300).has_value());
+        EXPECT_FALSE(FromDouble<std::int64_t>(std::numeric_limits<double>::max()).has_value());
+    }
+
+    TEST(IntegerUtilTest, FromDoubleRefusesANumberBelowTheTargetType)
+    {
+        EXPECT_FALSE(FromDouble<std::uint8_t>(-1.0).has_value());
+        EXPECT_FALSE(FromDouble<std::uint32_t>(-517675.0).has_value());
+        EXPECT_FALSE(FromDouble<std::uint64_t>(-1.0).has_value());
+        EXPECT_FALSE(FromDouble<std::int8_t>(-129.0).has_value());
+        EXPECT_FALSE(FromDouble<std::int32_t>(-2147483649.0).has_value());
+        EXPECT_FALSE(FromDouble<std::int32_t>(-1e300).has_value());
+        EXPECT_FALSE(FromDouble<std::int64_t>(std::numeric_limits<double>::lowest()).has_value());
+    }
+
+    TEST(IntegerUtilTest, FromDoubleRefusesANumberWithAFractionalPart)
+    {
+        /* The premise: a static_cast truncates the fractional part, silently */
+        ASSERT_EQ(static_cast<std::uint32_t>(2.7), 2U);
+
+        EXPECT_FALSE(FromDouble<std::uint32_t>(2.7).has_value());
+        EXPECT_FALSE(FromDouble<std::uint32_t>(0.1).has_value());
+        EXPECT_FALSE(FromDouble<std::int32_t>(-2.7).has_value());
+        EXPECT_FALSE(FromDouble<std::int32_t>(-0.1).has_value());
+        EXPECT_FALSE(FromDouble<std::uint8_t>(254.5).has_value());
+    }
+
+    TEST(IntegerUtilTest, FromDoubleRefusesANumberWhichOnlyDiffersFromAWholeOneByTheLastDigit)
+    {
+        EXPECT_FALSE(FromDouble<std::uint32_t>(std::nextafter(3.0, 4.0)).has_value());
+        EXPECT_FALSE(FromDouble<std::uint32_t>(std::nextafter(3.0, 2.0)).has_value());
+        EXPECT_FALSE(FromDouble<std::uint32_t>(std::nextafter(1.0, 0.0)).has_value());
+        EXPECT_FALSE(FromDouble<std::uint8_t>(std::nextafter(255.0, 256.0)).has_value());
+        EXPECT_FALSE(FromDouble<std::int8_t>(std::nextafter(-128.0, -129.0)).has_value());
+    }
+
+    TEST(IntegerUtilTest, FromDoubleRefusesANegativeFractionForAnUnsignedTargetType)
+    {
+        /* The premise: a static_cast turns it to zero, a valid number */
+        ASSERT_EQ(static_cast<std::uint32_t>(-0.5), 0U);
+
+        EXPECT_FALSE(FromDouble<std::uint32_t>(-0.5).has_value());
+        EXPECT_FALSE(
+            FromDouble<std::uint32_t>(-std::numeric_limits<double>::denorm_min()).has_value());
+    }
+
+    TEST(IntegerUtilTest, FromDoubleTakesNegativeZeroForZero)
+    {
+        EXPECT_EQ(FromDouble<std::uint32_t>(-0.0), std::optional<std::uint32_t>{0U});
+        EXPECT_EQ(FromDouble<std::int32_t>(-0.0), std::optional<std::int32_t>{0});
+    }
+
+    TEST(IntegerUtilTest, FromDoubleRefusesNotANumberAndInfinity)
+    {
+        const double notANumber{std::numeric_limits<double>::quiet_NaN()};
+        const double infinity{std::numeric_limits<double>::infinity()};
+
+        EXPECT_FALSE(FromDouble<std::uint8_t>(notANumber).has_value());
+        EXPECT_FALSE(FromDouble<std::int32_t>(notANumber).has_value());
+        EXPECT_FALSE(FromDouble<std::uint64_t>(notANumber).has_value());
+        EXPECT_FALSE(FromDouble<std::int64_t>(notANumber).has_value());
+        EXPECT_FALSE(FromDouble<std::uint8_t>(infinity).has_value());
+        EXPECT_FALSE(FromDouble<std::uint8_t>(-infinity).has_value());
+        EXPECT_FALSE(FromDouble<std::int32_t>(infinity).has_value());
+        EXPECT_FALSE(FromDouble<std::int32_t>(-infinity).has_value());
+        EXPECT_FALSE(FromDouble<std::uint64_t>(infinity).has_value());
+        EXPECT_FALSE(FromDouble<std::int64_t>(-infinity).has_value());
+    }
+
+    TEST(IntegerUtilTest, FromDoubleKeepsTheExactLimitsOfAnUnsigned64BitType)
+    {
+        /* The premise: the largest value is not a double, it becomes the double above it */
+        ASSERT_EQ(static_cast<double>(std::numeric_limits<std::uint64_t>::max()), TWO_POW_64);
+
+        const double belowLimit{std::nextafter(TWO_POW_64, 0.0)};
+
+        EXPECT_FALSE(FromDouble<std::uint64_t>(TWO_POW_64).has_value());
+        EXPECT_EQ(FromDouble<std::uint64_t>(belowLimit),
+                  std::optional<std::uint64_t>{std::numeric_limits<std::uint64_t>::max() - 2047U});
+        EXPECT_EQ(FromDouble<std::uint64_t>(0.0), std::optional<std::uint64_t>{0U});
+        EXPECT_FALSE(FromDouble<std::uint64_t>(-1.0).has_value());
+    }
+
+    TEST(IntegerUtilTest, FromDoubleKeepsTheExactLimitsOfASigned64BitType)
+    {
+        /* The premise: the largest value is not a double, it becomes the double above it */
+        ASSERT_EQ(static_cast<double>(std::numeric_limits<std::int64_t>::max()), TWO_POW_63);
+
+        const double belowLimit{std::nextafter(TWO_POW_63, 0.0)};
+        const double aboveLowest{std::nextafter(-TWO_POW_63, 0.0)};
+        const double belowLowest{std::nextafter(-TWO_POW_63, -TWO_POW_64)};
+
+        EXPECT_FALSE(FromDouble<std::int64_t>(TWO_POW_63).has_value());
+        EXPECT_EQ(FromDouble<std::int64_t>(belowLimit),
+                  std::optional<std::int64_t>{std::numeric_limits<std::int64_t>::max() - 1023});
+        EXPECT_EQ(FromDouble<std::int64_t>(-TWO_POW_63),
+                  std::optional<std::int64_t>{std::numeric_limits<std::int64_t>::lowest()});
+        EXPECT_EQ(FromDouble<std::int64_t>(aboveLowest),
+                  std::optional<std::int64_t>{std::numeric_limits<std::int64_t>::lowest() + 1024});
+        EXPECT_FALSE(FromDouble<std::int64_t>(belowLowest).has_value());
+    }
+
+    TEST(IntegerUtilTest, FromDoubleKeepsAWholeNumberBeyondTheDigitsOfADouble)
+    {
+        /* Every double above 2^53 is a whole number, an even one first */
+        constexpr double ABOVE_TWO_POW_53{9007199254740994.0};
+
+        EXPECT_EQ(FromDouble<std::uint64_t>(ABOVE_TWO_POW_53),
+                  std::optional<std::uint64_t>{9007199254740994U});
+        EXPECT_EQ(FromDouble<std::int64_t>(-ABOVE_TWO_POW_53),
+                  std::optional<std::int64_t>{-9007199254740994});
+    }
+
+    TEST(IntegerUtilTest, FromDoubleConvertsToEveryIntegerType)
+    {
+        EXPECT_EQ(FromDouble<std::uint8_t>(100.0), std::optional<std::uint8_t>{100U});
+        EXPECT_EQ(FromDouble<std::uint16_t>(100.0), std::optional<std::uint16_t>{100U});
+        EXPECT_EQ(FromDouble<std::uint32_t>(100.0), std::optional<std::uint32_t>{100U});
+        EXPECT_EQ(FromDouble<std::uint64_t>(100.0), std::optional<std::uint64_t>{100U});
+        EXPECT_EQ(FromDouble<std::int8_t>(-100.0), std::optional<std::int8_t>{-100});
+        EXPECT_EQ(FromDouble<std::int16_t>(-100.0), std::optional<std::int16_t>{-100});
+        EXPECT_EQ(FromDouble<std::int32_t>(-100.0), std::optional<std::int32_t>{-100});
+        EXPECT_EQ(FromDouble<std::int64_t>(-100.0), std::optional<std::int64_t>{-100});
+    }
+
+    TEST(IntegerUtilTest, FromDoubleIsUsableInAConstantExpression)
+    {
+        static_assert(FromDouble<std::uint32_t>(4294967295.0).has_value());
+        static_assert(!FromDouble<std::uint32_t>(4294967296.0).has_value());
+        static_assert(!FromDouble<std::uint32_t>(2.5).has_value());
+        static_assert(!FromDouble<std::uint32_t>(-1.0).has_value());
+        static_assert(
+            !FromDouble<std::uint32_t>(std::numeric_limits<double>::quiet_NaN()).has_value());
+        static_assert(
+            !FromDouble<std::int32_t>(std::numeric_limits<double>::infinity()).has_value());
+        static_assert(FromDouble<std::int8_t>(-128.0).value() == INT8_LOWEST);
+        static_assert(!FromDouble<std::uint64_t>(TWO_POW_64).has_value());
+        static_assert(noexcept(FromDouble<std::uint8_t>(0.0)));
+
+        constexpr std::optional<std::uint32_t> converted{FromDouble<std::uint32_t>(517675.0)};
+        EXPECT_EQ(converted, std::optional<std::uint32_t>{517675U});
+    }
+
+    TEST(IntegerUtilTest, FromDoubleRefusesBoolAndTheCharacterTypesAtCompileTime)
+    {
+        /* The integer types stay accepted, 8 bits wide ones included */
+        static_assert(CanFromDouble<std::uint32_t>);
+        static_assert(CanFromDouble<std::int32_t>);
+        static_assert(CanFromDouble<std::uint8_t>);
+        static_assert(CanFromDouble<std::int8_t>);
+        static_assert(CanFromDouble<std::uint64_t>);
+        static_assert(CanFromDouble<std::int64_t>);
+
+        static_assert(!CanFromDouble<bool>);
+        static_assert(!CanFromDouble<char>);
+        static_assert(!CanFromDouble<wchar_t>);
+        static_assert(!CanFromDouble<char8_t>);
+        static_assert(!CanFromDouble<char16_t>);
+        static_assert(!CanFromDouble<char32_t>);
+        static_assert(!CanFromDouble<const std::uint32_t>);
+        static_assert(!CanFromDouble<float>);
+        static_assert(!CanFromDouble<double>);
     }
 
 } // namespace
