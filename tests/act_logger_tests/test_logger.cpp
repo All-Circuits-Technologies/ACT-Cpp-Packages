@@ -18,6 +18,7 @@
 
 #include <string>
 #include <string_view>
+#include <type_traits>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -30,6 +31,11 @@ namespace
     using foundation::LogsLevel;
     using testing::ElementsAre;
     using testing::IsEmpty;
+
+    // The parent must outlive its child: a temporary is refused
+    static_assert(std::is_constructible_v<Logger, std::string_view, const Logger &>);
+    static_assert(!std::is_constructible_v<Logger, std::string_view, Logger>);
+    static_assert(!std::is_constructible_v<Logger, std::string_view, const Logger>);
 
     class LoggerTest : public testing::Test
     {
@@ -93,6 +99,18 @@ namespace
         net.info("text");
 
         EXPECT_THAT(m_output.lines(), ElementsAre("[INFO] text", "[INFO] [net] text"));
+    }
+
+    TEST_F(LoggerTest, LeavesOutAnEmptyChildName)
+    {
+        const Logger root("app", m_manager);
+        const Logger unnamed("", root);
+        const Logger motor("motor", unnamed);
+
+        unnamed.info("a");
+        motor.info("b");
+
+        EXPECT_THAT(m_output.lines(), ElementsAre("[INFO] [app] a", "[INFO] [app/motor] b"));
     }
 
     TEST_F(LoggerTest, CopiesItsName)
