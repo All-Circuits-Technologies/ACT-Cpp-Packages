@@ -11,7 +11,7 @@
 
 namespace act::logger
 {
-class LoggerHelper;
+class Logger;
 } // namespace act::logger
 
 // Forward declarations of libgpiod types, whose names follow libgpiod's style
@@ -39,11 +39,13 @@ class LinuxGpio
      * @param chipName Name of the GPIO chip (e.g. "gpiochip0")
      * @param lineNum Line number of the GPIO within the chip
      *                (0-based, usually in the range 0..31)
+     * @param parentLogger Parent of the logger of the GPIO; must outlive the GPIO, and the thread
+     *                     of listenEvents(), which never stops
      * @see FindGpioByName
      */
     explicit LinuxGpio(const std::string &chipName,
                        unsigned int lineNum,
-                       act::logger::LoggerHelper &parentLogger);
+                       const act::logger::Logger &parentLogger);
 
     /**
      * @brief Destructor
@@ -124,13 +126,13 @@ class LinuxGpio
     /**
      * @brief Finds a GPIO by its line name
      * @param lineName Name of the GPIO line to find
-     * @param parentLogger Logger helper to use for the created LinuxGpio object
+     * @param parentLogger Parent of the logger of the GPIO, see the constructor
      * @return Pointer to the LinuxGpio object if found, nullptr otherwise
      * @note Name is not guaranteed to be unique, first matching is returned
      * @note Caller is responsible for deleting the returned LinuxGpio object
      */
     [[nodiscard]] static LinuxGpio *FindGpioByName(const std::string &lineName,
-                                                   act::logger::LoggerHelper &parentLogger);
+                                                   const act::logger::Logger &parentLogger);
 
   private:
     /**
@@ -171,8 +173,8 @@ class LinuxGpio
     /** @brief Indicates if the GPIO exists */
     bool m_found{false};
 
-    /** @brief Logger */
-    std::shared_ptr<act::logger::LoggerHelper> m_logger;
+    /** @brief Logger, created once its name is known */
+    std::unique_ptr<act::logger::Logger> m_logger;
 };
 
 } // namespace act::linux_io

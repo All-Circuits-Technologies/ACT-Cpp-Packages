@@ -6,7 +6,7 @@
 
 #include "act_files/file_util.hpp"
 #include "act_linux_io/led/trigger/abs_led_trigger_config.hpp"
-#include "act_logger/helpers/logger_helper.hpp"
+#include "act_logger/logger.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -24,9 +24,9 @@ const std::string LinuxLed::TRIGGER_NONE_VALUE = "none";
 
 /* # Constructors */
 
-LinuxLed::LinuxLed(std::string ledName, act::logger::LoggerHelper &parentLogger)
+LinuxLed::LinuxLed(std::string ledName, const act::logger::Logger &parentLogger)
     : m_ledName(std::move(ledName)),
-      m_logger{parentLogger.createSubLogger(m_ledName)}
+      m_logger{m_ledName, parentLogger}
 {
 }
 
@@ -90,12 +90,12 @@ bool LinuxLed::setTriggerIfNotAlreadyConfigured(const AbsLedTriggerConfig &trigg
 
 std::optional<std::string> LinuxLed::readConfString(const std::string &fileName) const
 {
-    return act::files::FileUtil::ReadFile(getConfFilePath(fileName), *m_logger);
+    return act::files::FileUtil::ReadFile(getConfFilePath(fileName), m_logger);
 }
 
 std::optional<int> LinuxLed::readConfInt(const std::string &fileName) const
 {
-    return act::files::FileUtil::ReadFileAsInt(getConfFilePath(fileName), *m_logger);
+    return act::files::FileUtil::ReadFileAsInt(getConfFilePath(fileName), m_logger);
 }
 
 std::optional<unsigned int> LinuxLed::readConfUInt(const std::string &fileName) const
@@ -110,7 +110,7 @@ std::optional<unsigned int> LinuxLed::readConfUInt(const std::string &fileName) 
 
     if (optInt.value() < 0)
     {
-        m_logger->errorStream() << "Negative value read from " << fileName;
+        m_logger.errorStream() << "Negative value read from " << fileName;
         return std::nullopt;
     }
 
@@ -119,17 +119,17 @@ std::optional<unsigned int> LinuxLed::readConfUInt(const std::string &fileName) 
 
 bool LinuxLed::writeConfString(const std::string &fileName, const std::string &value)
 {
-    return act::files::FileUtil::WriteFile(getConfFilePath(fileName), value, *m_logger);
+    return act::files::FileUtil::WriteFile(getConfFilePath(fileName), value, m_logger);
 }
 
 bool LinuxLed::writeConfInt(const std::string &fileName, int value)
 {
-    return act::files::FileUtil::WriteFile(getConfFilePath(fileName), value, *m_logger);
+    return act::files::FileUtil::WriteFile(getConfFilePath(fileName), value, m_logger);
 }
 
 bool LinuxLed::writeConfUInt(const std::string &fileName, unsigned int value)
 {
-    return act::files::FileUtil::WriteFile(getConfFilePath(fileName), value, *m_logger);
+    return act::files::FileUtil::WriteFile(getConfFilePath(fileName), value, m_logger);
 }
 
 /* ### Private methods */

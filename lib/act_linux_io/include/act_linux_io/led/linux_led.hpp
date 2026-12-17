@@ -4,14 +4,10 @@
 
 #pragma once
 
-#include <memory>
+#include "act_logger/logger.hpp"
+
 #include <optional>
 #include <string>
-
-namespace act::logger
-{
-class LoggerHelper;
-} // namespace act::logger
 
 namespace act::linux_io
 {
@@ -29,10 +25,10 @@ class LinuxLed
     /**
      * @brief Default constructor
      * @param ledName Name of the LED, must match sysfs LED folder name
-     * @param parentLogger Logger to use
+     * @param parentLogger Parent of the logger of the LED; must outlive the LED
      * @note Caller must call init before using other methods
      */
-    explicit LinuxLed(std::string ledName, act::logger::LoggerHelper &parentLogger);
+    explicit LinuxLed(std::string ledName, const act::logger::Logger &parentLogger);
 
     /**
      * @brief Destructor
@@ -284,8 +280,8 @@ class LinuxLed
     /** @brief Linux LED (folder) name */
     const std::string m_ledName;
 
-    /** @brief Logger helper */
-    std::shared_ptr<act::logger::LoggerHelper> m_logger;
+    /** @brief Logger, named after the LED */
+    act::logger::Logger m_logger;
 
     // Cache
     /** @brief Biggest supported brightness level for this led */
