@@ -44,10 +44,14 @@ class Logger
 
     /**
      * @brief Build a child, at the level of its parent
-     * @param name Its name, copied and cut to NAME_LENGTH; may hold `/`
+     * @param name Its name, copied and cut to NAME_LENGTH; may hold `/`; left out of the paths if
+     *             empty
      * @param parent Its parent; must outlive the logger
      */
     Logger(std::string_view name, const Logger &parent);
+
+    /** @brief A temporary parent would be gone before its child */
+    Logger(std::string_view name, const Logger &&parent) = delete;
 
     Logger(const Logger &) = delete;
     Logger &operator=(const Logger &) = delete;
