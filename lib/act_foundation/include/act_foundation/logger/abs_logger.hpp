@@ -10,6 +10,11 @@
 #include <memory>
 #include <string>
 
+namespace act::logger
+{
+class Logger;
+} // namespace act::logger
+
 namespace act::foundation
 {
 
@@ -22,6 +27,13 @@ class AbsLogger
     virtual ~AbsLogger() = default;
 
   public:
+    /**
+     * @brief Give it as a Logger, for the libraries that only take that one
+     * @return A logger that writes here, and lives as long as this one
+     */
+    // NOLINTNEXTLINE(google-explicit-constructor): the callers do not change
+    virtual operator const act::logger::Logger &() const = 0;
+
     virtual void log(LogsLevel::Enum level, const std::string &message) const = 0;
 
     /**

@@ -5,6 +5,7 @@
 #include "act_logger/helpers/logger_helper.hpp"
 
 #include "act_foundation/logger/logs_level.hpp"
+#include "act_logger/helpers/logger_bridge.hpp"
 #include "act_logger/helpers/sub_logger_helper.hpp"
 #include "act_logger/printers/abs_external_logger.hpp"
 
@@ -37,6 +38,14 @@ LoggerHelper::LoggerHelper(const std::vector<std::string> &categories,
       m_minLevel{minLevel},
       m_externalLogger{nullptr}
 {
+}
+
+LoggerHelper::~LoggerHelper() = default;
+
+LoggerHelper::operator const Logger &() const
+{
+    std::call_once(m_bridgeOnce, [this] { m_bridge = std::make_unique<LoggerBridge>(*this); });
+    return m_bridge->logger();
 }
 
 std::shared_ptr<LoggerHelper> LoggerHelper::createSubLogger(

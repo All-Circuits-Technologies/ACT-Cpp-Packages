@@ -9,6 +9,7 @@
 #include "act_foundation/logger/logs_level.hpp"
 
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -16,6 +17,7 @@ namespace act::logger
 {
 
 class AbsExternalLogger;
+class LoggerBridge;
 
 /** @brief This is a helper class to log messages with categories and minimum level */
 class LoggerHelper : public act::foundation::AbsLogger
@@ -43,7 +45,7 @@ class LoggerHelper : public act::foundation::AbsLogger
         act::foundation::LogsLevel::Enum minLevel = act::foundation::LogsLevel::Enum::TRACE);
 
     /** @brief Class destructor */
-    ~LoggerHelper() override = default;
+    ~LoggerHelper() override;
 
   protected:
     /**
@@ -57,6 +59,9 @@ class LoggerHelper : public act::foundation::AbsLogger
                           act::foundation::LogsLevel::Enum minLevel);
 
   public:
+    /** @copydoc AbsLogger::operator const act::logger::Logger & */
+    operator const Logger &() const override;
+
     /**
      * @brief Get the external logger
      * @return The external logger
@@ -291,6 +296,12 @@ class LoggerHelper : public act::foundation::AbsLogger
      * @note If this is not set, the logs will not be logged.
      */
     std::shared_ptr<AbsExternalLogger> m_externalLogger;
+
+    /** @brief Guards the creation of m_bridge */
+    mutable std::once_flag m_bridgeOnce;
+
+    /** @brief What gives this logger as a Logger, once asked */
+    mutable std::unique_ptr<LoggerBridge> m_bridge;
 };
 
 } // namespace act::logger
