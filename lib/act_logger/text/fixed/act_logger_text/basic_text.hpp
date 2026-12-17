@@ -5,6 +5,7 @@
 #pragma once
 
 #include "act_logger/text_view.hpp"
+#include "act_logger_text/checked_format.hpp"
 #include "act_logger_text/text_writer.hpp"
 
 #include <etl/format.h>
@@ -50,11 +51,11 @@ template <typename T>
 
 /**
  * @brief A format text, checked against the types of its arguments at compile time
- * @note The README of act_logger lists the formats whose result differs from std::format, and one
- *       that must not be used.
+ * @note The README of act_logger lists the formats that are refused, and those whose result differs
+ *       from std::format.
  */
 template <typename... TArgs>
-using Format = etl::format_string<decltype(toFormatArg(std::declval<const TArgs &>()))...>;
+using Format = CheckedFormat<decltype(toFormatArg(std::declval<const TArgs &>()))...>;
 
 /**
  * @brief A text being written, of N characters at most, stored in the object
@@ -120,7 +121,7 @@ class BasicText
     template <Loggable... TArgs>
     void format(const Format<TArgs...> &text, const TArgs &...args) noexcept
     {
-        etl::format_to(std::back_inserter(m_writer), text, toFormatArg(args)...);
+        etl::format_to(std::back_inserter(m_writer), text.get(), toFormatArg(args)...);
     }
 
     /**
