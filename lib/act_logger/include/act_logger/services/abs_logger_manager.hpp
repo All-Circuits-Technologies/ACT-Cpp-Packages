@@ -84,6 +84,12 @@ class AbsLoggerManager : public act::foundation::AbsManager, public act::foundat
      */
     bool init() override;
 
+    /** @copydoc AbsLogger::operator const act::logger::Logger & */
+    operator const Logger &() const override
+    {
+        return *m_loggerHelper;
+    }
+
     /**
      * @brief Log a message
      * @param level The logs level
