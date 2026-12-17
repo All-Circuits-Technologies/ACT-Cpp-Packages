@@ -4,7 +4,7 @@
 
 #include "utilities/scoped_utf8_locale.hpp"
 
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_logger/logger.hpp"
 #include "act_text/string_util.hpp"
 
 #include <span>
@@ -19,12 +19,12 @@ namespace act::archive
 {
 #ifdef _WIN32
 
-ScopedUtf8Locale::ScopedUtf8Locale(const act::foundation::AbsLogger &logger)
+ScopedUtf8Locale::ScopedUtf8Locale(const act::logger::Logger &logger)
     : ScopedUtf8Locale(logger, UTF8_LOCALE_NAMES)
 {
 }
 
-ScopedUtf8Locale::ScopedUtf8Locale(const act::foundation::AbsLogger & /*logger*/,
+ScopedUtf8Locale::ScopedUtf8Locale(const act::logger::Logger & /*logger*/,
                                    std::span<const char *const> /*localeNames*/)
 {
 }
@@ -38,7 +38,7 @@ bool ScopedUtf8Locale::isActive() const
 
 #else
 
-ScopedUtf8Locale::ScopedUtf8Locale(const act::foundation::AbsLogger &logger)
+ScopedUtf8Locale::ScopedUtf8Locale(const act::logger::Logger &logger)
     : ScopedUtf8Locale(logger, UTF8_LOCALE_NAMES)
 {
 }
@@ -46,7 +46,7 @@ ScopedUtf8Locale::ScopedUtf8Locale(const act::foundation::AbsLogger &logger)
 // Each locale is built from scratch: its categories other than the character types are the "C"
 // ones, not the ones of the process. This is harmless, the libarchive calls made in its scope only
 // depend on the character types
-ScopedUtf8Locale::ScopedUtf8Locale(const act::foundation::AbsLogger &logger,
+ScopedUtf8Locale::ScopedUtf8Locale(const act::logger::Logger &logger,
                                    std::span<const char *const> localeNames)
 {
     /* Take the first available locale */
