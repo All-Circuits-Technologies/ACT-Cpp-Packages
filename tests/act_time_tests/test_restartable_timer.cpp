@@ -15,7 +15,7 @@
  * generous deadlines and only assert lower bounds on the elapsed times.
  */
 
-#include "act_logger/services/logger_manager.hpp"
+#include "act_test_common/recording_logger.hpp"
 #include "act_time/restartable_timer.hpp"
 
 #include <atomic>
@@ -102,11 +102,6 @@ namespace
     class RestartableTimerTest : public ::testing::Test
     {
       protected:
-        void SetUp() override
-        {
-            ASSERT_TRUE(m_loggerManager.init());
-        }
-
         /** @brief Callback counting its calls and remembering when the last one happened */
         std::function<void(RestartableTimer::StartId)> countingCallback()
         {
@@ -116,9 +111,9 @@ namespace
             };
         }
 
-        [[nodiscard]] act::logger::LoggerManager &getLoggerManager()
+        [[nodiscard]] const act::logger::Logger &getLogger()
         {
-            return m_loggerManager;
+            return m_logger.logger();
         }
 
         /** @brief Count one more fire, for callbacks which do more than counting */
@@ -138,26 +133,26 @@ namespace
         }
 
       private:
-        act::logger::LoggerManager m_loggerManager;
+        act::tests::RecordingLogger m_logger;
         std::atomic<int> m_fireCount{0};
         std::atomic<Clock::time_point> m_lastFireTime{};
     };
 
     TEST_F(RestartableTimerTest, ExposesTheConstructionSettings)
     {
-        RestartableTimer oneShot(getLoggerManager(), LONG_MS, countingCallback());
+        RestartableTimer oneShot(getLogger(), LONG_MS, countingCallback());
         EXPECT_EQ(oneShot.getDurationMs(), LONG_MS);
         EXPECT_FALSE(oneShot.isPeriodic());
         EXPECT_FALSE(oneShot.isRunning());
 
-        RestartableTimer periodic(getLoggerManager(), FAST_MS, countingCallback(), true);
+        RestartableTimer periodic(getLogger(), FAST_MS, countingCallback(), true);
         EXPECT_EQ(periodic.getDurationMs(), FAST_MS);
         EXPECT_TRUE(periodic.isPeriodic());
     }
 
     TEST_F(RestartableTimerTest, SettersUpdateTheSettings)
     {
-        RestartableTimer timer(getLoggerManager(), LONG_MS, countingCallback());
+        RestartableTimer timer(getLogger(), LONG_MS, countingCallback());
 
         timer.setDurationMs(FAST_MS);
         timer.setPeriodic(true);
@@ -168,7 +163,7 @@ namespace
 
     TEST_F(RestartableTimerTest, DoesNotFireUntilStarted)
     {
-        RestartableTimer timer(getLoggerManager(), FAST_MS, countingCallback());
+        RestartableTimer timer(getLogger(), FAST_MS, countingCallback());
 
         std::this_thread::sleep_for(QUIET_PERIOD);
 
@@ -178,7 +173,7 @@ namespace
 
     TEST_F(RestartableTimerTest, StartImmediatelyFiresOnce)
     {
-        RestartableTimer timer(getLoggerManager(), FAST_MS, countingCallback(), false, true);
+        RestartableTimer timer(getLogger(), FAST_MS, countingCallback(), false, true);
 
         ASSERT_TRUE(WaitUntil([this]() { return getFireCount() == 1; }));
         ASSERT_TRUE(WaitUntil([&timer]() { return !timer.isRunning(); }));
@@ -190,7 +185,7 @@ namespace
     TEST_F(RestartableTimerTest, OneShotFiresOnceAfterItsDuration)
     {
         constexpr unsigned int durationMs = 50;
-        RestartableTimer timer(getLoggerManager(), durationMs, countingCallback());
+        RestartableTimer timer(getLogger(), durationMs, countingCallback());
 
         const auto startTime = Clock::now();
         timer.startOrRestart();
@@ -205,7 +200,7 @@ namespace
 
     TEST_F(RestartableTimerTest, IsRunningFollowsStartAndStopAtOnce)
     {
-        RestartableTimer timer(getLoggerManager(), LONG_MS, countingCallback());
+        RestartableTimer timer(getLogger(), LONG_MS, countingCallback());
 
         timer.startOrRestart();
         EXPECT_TRUE(timer.isRunning());
@@ -217,7 +212,7 @@ namespace
 
     TEST_F(RestartableTimerTest, StopPreventsTheExpiry)
     {
-        RestartableTimer timer(getLoggerManager(), CANCELLED_MS, countingCallback());
+        RestartableTimer timer(getLogger(), CANCELLED_MS, countingCallback());
 
         timer.startOrRestart();
         timer.stop();
@@ -229,7 +224,7 @@ namespace
 
     TEST_F(RestartableTimerTest, StopOnANeverStartedTimerDoesNothing)
     {
-        RestartableTimer timer(getLoggerManager(), FAST_MS, countingCallback());
+        RestartableTimer timer(getLogger(), FAST_MS, countingCallback());
 
         timer.stop();
 
@@ -240,7 +235,7 @@ namespace
 
     TEST_F(RestartableTimerTest, EachStartGetsANewIdentifier)
     {
-        RestartableTimer timer(getLoggerManager(), LONG_MS, countingCallback());
+        RestartableTimer timer(getLogger(), LONG_MS, countingCallback());
 
         const RestartableTimer::StartId first = timer.startOrRestart();
         const RestartableTimer::StartId second = timer.startOrRestart(LONG_MS);
@@ -256,7 +251,7 @@ namespace
     {
         std::atomic<RestartableTimer::StartId> expiredStart{0};
         std::atomic<int> expiryCount{0};
-        RestartableTimer timer(getLoggerManager(),
+        RestartableTimer timer(getLogger(),
                                LONG_MS,
                                [&expiredStart, &expiryCount](RestartableTimer::StartId start) {
                                    expiredStart.store(start);
@@ -279,7 +274,7 @@ namespace
         std::atomic<int> periodsOfTheStart{0};
         std::atomic<RestartableTimer::StartId> start{0};
         RestartableTimer timer(
-            getLoggerManager(),
+            getLogger(),
             FAST_MS,
             [&start, &periodsOfTheStart](RestartableTimer::StartId expiredStart) {
                 if (expiredStart == start.load())
@@ -300,7 +295,7 @@ namespace
     TEST_F(RestartableTimerTest, RestartPostponesTheExpiry)
     {
         constexpr unsigned int durationMs = 200;
-        RestartableTimer timer(getLoggerManager(), durationMs, countingCallback());
+        RestartableTimer timer(getLogger(), durationMs, countingCallback());
 
         timer.startOrRestart();
         std::this_thread::sleep_for(milliseconds(durationMs / 2));
@@ -316,7 +311,7 @@ namespace
 
     TEST_F(RestartableTimerTest, StartWithADurationReplacesTheDuration)
     {
-        RestartableTimer timer(getLoggerManager(), LONG_MS, countingCallback());
+        RestartableTimer timer(getLogger(), LONG_MS, countingCallback());
 
         timer.startOrRestart(FAST_MS);
 
@@ -326,7 +321,7 @@ namespace
 
     TEST_F(RestartableTimerTest, NewDurationAppliesOnTheNextStart)
     {
-        RestartableTimer timer(getLoggerManager(), LONG_MS, countingCallback());
+        RestartableTimer timer(getLogger(), LONG_MS, countingCallback());
 
         timer.setDurationMs(FAST_MS);
         timer.startOrRestart();
@@ -336,7 +331,7 @@ namespace
 
     TEST_F(RestartableTimerTest, CanBeStartedAgainAfterExpiring)
     {
-        RestartableTimer timer(getLoggerManager(), FAST_MS, countingCallback());
+        RestartableTimer timer(getLogger(), FAST_MS, countingCallback());
 
         timer.startOrRestart();
         ASSERT_TRUE(WaitUntil([this]() { return getFireCount() == 1; }));
@@ -348,7 +343,7 @@ namespace
 
     TEST_F(RestartableTimerTest, PeriodicFiresUntilStopped)
     {
-        RestartableTimer timer(getLoggerManager(), FAST_MS, countingCallback(), true);
+        RestartableTimer timer(getLogger(), FAST_MS, countingCallback(), true);
 
         timer.startOrRestart();
         ASSERT_TRUE(WaitUntil([this]() { return getFireCount() >= 3; }));
@@ -364,7 +359,7 @@ namespace
 
     TEST_F(RestartableTimerTest, ClearingPeriodicStopsAfterTheCurrentPeriod)
     {
-        RestartableTimer timer(getLoggerManager(), FAST_MS, countingCallback(), true);
+        RestartableTimer timer(getLogger(), FAST_MS, countingCallback(), true);
 
         timer.startOrRestart();
         ASSERT_TRUE(WaitUntil([this]() { return getFireCount() >= 1; }));
@@ -381,14 +376,12 @@ namespace
     {
         constexpr int wantedFires = 3;
         RestartableTimer *timerPtr = nullptr;
-        RestartableTimer timer(getLoggerManager(),
-                               FAST_MS,
-                               [this, &timerPtr](RestartableTimer::StartId) {
-                                   if (recordFire() < wantedFires)
-                                   {
-                                       timerPtr->startOrRestart();
-                                   }
-                               });
+        RestartableTimer timer(getLogger(), FAST_MS, [this, &timerPtr](RestartableTimer::StartId) {
+            if (recordFire() < wantedFires)
+            {
+                timerPtr->startOrRestart();
+            }
+        });
         timerPtr = &timer;
 
         timer.startOrRestart();
@@ -403,13 +396,12 @@ namespace
     {
         // A request made while the timer thread handles the previous one used to be erased, so
         // the termination asked by the destructor could be lost and the destructor blocked forever
-        auto loggerManager = std::make_shared<act::logger::LoggerManager>();
-        ASSERT_TRUE(loggerManager->init());
+        auto logger = std::make_shared<act::tests::RecordingLogger>();
 
-        EXPECT_TRUE(RunsBeforeTheStressDeadline([loggerManager]() {
+        EXPECT_TRUE(RunsBeforeTheStressDeadline([logger]() {
             for (int index = 0; index < STRESS_TIMER_COUNT; ++index)
             {
-                RestartableTimer timer(*loggerManager, LONG_MS, [](RestartableTimer::StartId) {});
+                RestartableTimer timer(logger->logger(), LONG_MS, [](RestartableTimer::StartId) {});
                 timer.startOrRestart();
                 timer.stop();
             }
@@ -419,16 +411,15 @@ namespace
     TEST_F(RestartableTimerTest, StopRightAfterStartIsNeverLost)
     {
         // Same race as above, with a stop() erased by the handling of the start it follows
-        auto loggerManager = std::make_shared<act::logger::LoggerManager>();
-        ASSERT_TRUE(loggerManager->init());
+        auto logger = std::make_shared<act::tests::RecordingLogger>();
         auto fireCount = std::make_shared<std::atomic<int>>(0);
 
-        EXPECT_TRUE(RunsBeforeTheStressDeadline([loggerManager, fireCount]() {
+        EXPECT_TRUE(RunsBeforeTheStressDeadline([logger, fireCount]() {
             std::vector<std::unique_ptr<RestartableTimer>> timers;
             for (int index = 0; index < STRESS_ARMED_TIMER_COUNT; ++index)
             {
                 timers.push_back(std::make_unique<RestartableTimer>(
-                    *loggerManager,
+                    logger->logger(),
                     FAST_MS,
                     [fireCount](RestartableTimer::StartId) { ++(*fireCount); }));
                 timers.back()->startOrRestart();
@@ -443,7 +434,7 @@ namespace
     TEST_F(RestartableTimerTest, DestroyingAnArmedTimerCancelsTheExpiry)
     {
         {
-            RestartableTimer timer(getLoggerManager(), CANCELLED_MS, countingCallback(), true);
+            RestartableTimer timer(getLogger(), CANCELLED_MS, countingCallback(), true);
             timer.startOrRestart();
         }
 

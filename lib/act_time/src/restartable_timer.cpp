@@ -4,7 +4,7 @@
 
 #include "act_time/restartable_timer.hpp"
 
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_logger/logger.hpp"
 
 #include <chrono>
 #include <functional>
@@ -13,7 +13,7 @@
 namespace act::time
 {
 
-RestartableTimer::RestartableTimer(const act::foundation::AbsLogger &logger,
+RestartableTimer::RestartableTimer(const act::logger::Logger &logger,
                                    unsigned int durationMs,
                                    const std::function<void(StartId)> &callback,
                                    bool periodic,
