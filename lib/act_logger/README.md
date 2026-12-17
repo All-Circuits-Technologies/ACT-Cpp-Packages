@@ -50,12 +50,14 @@ int main()
 }
 ```
 
-Without an OS, the library holds only these classes, not the older helpers, printers and services.
-Set `ACT_TEXT` to `fixed` there: `std` does not build without exceptions.
+The console is a target of its own:
+
+```cmake
+target_link_libraries(my_program PRIVATE act_logger act_logger_console)
+```
 
 Each object is declared before those that use it, and outlives them. Destroying a logger before its
-children is an `assert()`. On a microcontroller, the one of newlib links `printf` and the heap: define
-`NDEBUG`, or give your own `__assert_func()`.
+children is an `assert()`.
 
 A name holds 32 characters and a path 96: what does not fit is cut.
 
@@ -121,6 +123,122 @@ constructor. It flushes each line. It is a CMake target of its own, `act_logger_
 - With `std`, what they throw is dropped, and the line with it. With `fixed`, they must not throw.
 - With `fixed`, a layout can add 48 characters to the path and the message.
 
+### On a microcontroller
+
+A program for FreeRTOS on a Cortex-M4, with an output of its own. `main.cpp`:
+
+```cpp
+#include "act_foundation/logger/logs_level.hpp"
+#include "act_logger/abs_log_layout.hpp"
+#include "act_logger/abs_log_output.hpp"
+#include "act_logger/default_log_layout.hpp"
+#include "act_logger/log_manager.hpp"
+#include "act_logger/logger.hpp"
+
+#include "FreeRTOS.h"
+#include "task.h"
+
+#include <string_view>
+
+namespace
+{
+
+// Put the data register of your UART here, and wait in write() until it is free
+volatile char uartData = 0;
+
+class UartOutput final : public act::logger::AbsLogOutput
+{
+  public:
+    explicit UartOutput(const act::logger::AbsLogLayout &layout) : AbsLogOutput(layout) {}
+
+    void write(act::foundation::LogsLevel::Enum /*level*/, std::string_view line) override
+    {
+        for (const char character : line)
+        {
+            uartData = character;
+        }
+        uartData = '\n';
+    }
+};
+
+const act::logger::DefaultLogLayout layout;
+UartOutput uart(layout);
+act::logger::LogManager manager;
+const act::logger::Logger app("app", manager);
+const act::logger::Logger motor("motor", app);
+
+constexpr unsigned StackSize = 512; // In words: 2048 bytes
+StackType_t stack[StackSize];
+StaticTask_t task;
+
+void Run(void * /*parameters*/)
+{
+    app.info("started");
+    for (int position = 0;; position++)
+    {
+        motor.info("at {} mm", position);
+        vTaskDelay(1000);
+    }
+}
+
+} // namespace
+
+int main()
+{
+    manager.addOutput(uart);
+    xTaskCreateStatic(Run, "motor", StackSize, nullptr, 1, stack, &task);
+    vTaskStartScheduler();
+}
+```
+
+`CMakeLists.txt`, where `path/to` is a folder of the project:
+
+```cmake
+cmake_minimum_required(VERSION 3.23)
+project(firmware LANGUAGES C CXX)
+
+add_subdirectory(path/to/etl)
+
+# The kernel, with the folder of your FreeRTOSConfig.h. This one is an example
+set(FREERTOS_PORT GCC_ARM_CM4F)
+add_library(freertos_config INTERFACE)
+target_include_directories(freertos_config INTERFACE
+    path/to/act_cpp_packages/tests/embedded/config)
+add_subdirectory(path/to/FreeRTOS-Kernel)
+
+set(ACT_OS_PORT act_os_freertos)
+set(ACT_TEXT fixed)
+add_subdirectory(path/to/act_cpp_packages/lib/act_foundation)
+add_subdirectory(path/to/act_cpp_packages/lib/act_os)
+add_subdirectory(path/to/act_cpp_packages/lib/act_logger)
+
+add_executable(firmware main.cpp)
+target_link_libraries(firmware PRIVATE act_logger freertos_kernel)
+target_link_options(firmware PRIVATE
+    -Wl,--gc-sections
+    # Enough to link. To run, give the startup file and the linker script of your board instead
+    --specs=nosys.specs -nostartfiles -Wl,--entry=main)
+```
+
+```bash
+cmake -B build -DCMAKE_BUILD_TYPE=MinSizeRel \
+    --toolchain path/to/act_cpp_packages/cmake/toolchains/cortex-m4.cmake
+cmake --build build
+```
+
+- **Never log from an interrupt:** it cannot take the mutex.
+- **Stack:** with GCC 14 and `-Os`, a line takes up to 970 bytes of the stack of its task, plus what
+  the output calls. The task above takes 1170 in all, and 208 more when the kernel switches to
+  another one: it has 2048, as the one of [`tests/embedded/`](../../tests/embedded/). Without
+  optimisation, a line takes about 1500.
+- **Start:** the startup file must run the constructors of the globals, as that of most boards does.
+- **Kernel:** what `FreeRTOSConfig.h` must hold is in the
+  [README of act_os](../act_os/README.md#freertos).
+- **`assert()`:** the one of newlib links `printf` and the heap. Define `NDEBUG`, as `MinSizeRel`
+  does, or give your own `__assert_func()`.
+- **Contents:** without an OS, the library holds neither the console nor the older helpers, printers
+  and services, and `ACT_TEXT` must be `fixed`.
+
 ## Building a text
 
 The CMake option `ACT_TEXT` chooses, for the whole build, how `act_logger/text.hpp` builds the
@@ -132,7 +250,8 @@ text of a message. It takes a keyword and not a target, as the engines belong to
 | `fixed`           | ETL, without heap, exception or RTTI   | `ACT_LOG_MESSAGE_LENGTH`, 160 |
 
 With `fixed`, a longer message is cut and ends with `...`. The project provides ETL as the CMake
-package `etl`.
+package `etl`, or adds its sources with `add_subdirectory()` before `act_logger`, which then uses the
+target `etl::etl` it finds.
 
 Both write texts, integers, `char`, `bool` and floats. Only `std` writes the types that have an
 `operator<<(std::ostream &)`, and takes the manipulators such as `std::hex`.

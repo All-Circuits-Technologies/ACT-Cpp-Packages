@@ -21,7 +21,7 @@
 # act_logger_console, a library of its own, is the output for stdout and stderr. It is only declared
 # where a console exists.
 #
-# Without an OS, only Logger and what it uses are built.
+# Without an OS, ACT_TEXT must be fixed, and only Logger and what it uses are built.
 #
 # Dependencies: act_foundation, act_os, act_text with an OS, and etl when ACT_TEXT is fixed
 # -----------------------------------------------------------------------------
@@ -36,6 +36,10 @@ set_property(CACHE ACT_LOG_MIN_LEVEL PROPERTY STRINGS TRACE DEBG INFO WARNING ER
 
 if(NOT ACT_TEXT MATCHES "^(std|fixed)$")
     message(FATAL_ERROR "act_logger: ACT_TEXT is '${ACT_TEXT}', it must be std or fixed")
+endif()
+if(ACT_TEXT STREQUAL "std" AND CMAKE_SYSTEM_NAME STREQUAL "Generic")
+    message(FATAL_ERROR "act_logger: ACT_TEXT is 'std', it must be fixed without an OS: std needs "
+        "the heap and the exceptions")
 endif()
 if(NOT ACT_LOG_MIN_LEVEL MATCHES "^(TRACE|DEBG|INFO|WARNING|ERR|FATAL|NONE)$")
     message(FATAL_ERROR "act_logger: ACT_LOG_MIN_LEVEL is '${ACT_LOG_MIN_LEVEL}', it must be "
