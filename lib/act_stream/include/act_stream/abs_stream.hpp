@@ -60,8 +60,8 @@ class AbsStream
      * @brief Subscribe a callback, which the next emissions call
      *
      * The callback holds one pointer at most, see StreamCallback. A pointer has 4 bytes on many
-     * microcontrollers and 8 on a PC, so a callback may only compile on the PC. What it points at
-     * must outlive the subscription.
+     * microcontrollers and 8 on a 64-bit Linux, so a callback may only compile there. What it
+     * points at must outlive the subscription.
      *
      * From another thread, this waits for the end of the delivery in progress.
      *

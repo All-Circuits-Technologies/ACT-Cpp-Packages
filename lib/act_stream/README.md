@@ -8,8 +8,8 @@ Event and state streams: a component emits, others subscribe, and it does not kn
 
 ## Description
 
-The same headers and the same guarantees on a PC and under FreeRTOS. Nothing is allocated, and there
-is no limit to configure.
+The same headers and the same guarantees on Linux and under FreeRTOS. Nothing is allocated, and
+there is no limit to configure.
 
 ## Contents
 
@@ -92,7 +92,7 @@ when the other members are destroyed.
 - A subscriber added during a delivery is not called by it.
 - A callback may subscribe, cancel, destroy its own subscription, or emit again on the same stream.
 - `value()` never waits for a callback.
-- On a PC, a callback that throws leaves the stream usable. The exception reaches the caller of
+- On Linux, a callback that throws leaves the stream usable. The exception reaches the caller of
   `emit()`, and the subscribers left are not called.
 
 When a callback emits again on the same stream, everyone gets the new value first. Then:
@@ -122,8 +122,8 @@ m_subscription = stream.subscribe([this, &screen](const int &value) { screen.pri
 m_subscription = stream.subscribe([this](const int &value) { m_screen.print(value); });
 ```
 
-A pointer has 8 bytes on a 64-bit PC and 4 on a Cortex-M: a lambda that captures a `double` or two
-`int` only compiles on the PC.
+A pointer has 8 bytes on a 64-bit Linux and 4 on a Cortex-M: a lambda that captures a `double` or
+two `int` only compiles on the first.
 
 What the callback points at must outlive the subscription.
 

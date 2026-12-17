@@ -6,7 +6,7 @@
 # act_stream - Event and state streams
 # -----------------------------------------------------------------------------
 # A component emits values, and others subscribe to them without being known. Headers only, without
-# heap, on a PC and on a microcontroller.
+# heap, on Linux and on a microcontroller.
 #
 # Dependencies: act_os
 # -----------------------------------------------------------------------------

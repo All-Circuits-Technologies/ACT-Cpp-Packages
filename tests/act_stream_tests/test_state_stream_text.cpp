@@ -4,7 +4,7 @@
 
 /**
  * @file test_state_stream_text.cpp
- * @brief A state stream of a value whose copy allocates, between threads. Only for a PC: a
+ * @brief A state stream of a value whose copy allocates, between threads. Only for Linux: a
  *        TestThread may not allocate under FreeRTOS.
  */
 

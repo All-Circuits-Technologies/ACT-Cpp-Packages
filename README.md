@@ -47,7 +47,7 @@ general-purpose applications developed by All-Circuits Technologies.
 | [`act_os`](lib/act_os/README.md)                           | Services of the operating system, such as the mutex, with a port per OS.                     |
 | [`act_property_core`](lib/act_property_core/README.md)     | Engine-agnostic persistent configuration: typed properties, codecs, store interface.         |
 | [`act_property_sqlite`](lib/act_property_sqlite/README.md) | Property store backed by a key/value table of a SQLite database.                             |
-| [`act_stream`](lib/act_stream/README.md)                   | Event and state streams, without heap, on a PC and under FreeRTOS.                           |
+| [`act_stream`](lib/act_stream/README.md)                   | Event and state streams, without heap, on Linux and under FreeRTOS.                          |
 | [`act_system`](lib/act_system/README.md)                   | System-level utilities for multi-process synchronization, reboots, and command execution.    |
 | [`act_text`](lib/act_text/README.md)                       | Text and string processing utilities.                                                        |
 | [`act_threading`](lib/act_threading/README.md)             | Threading utilities and synchronization primitives.                                          |

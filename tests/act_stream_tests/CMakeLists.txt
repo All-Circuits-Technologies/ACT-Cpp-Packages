@@ -16,8 +16,8 @@ set(common_sources
     test_stream_threads.cpp
 )
 
-# The PC tests go through act_stream when it leads to the PC port, as a library does. Otherwise, the
-# headers are found by their path, since act_stream would bring the other port.
+# The Linux tests go through act_stream when it leads to the Linux port, as a library does.
+# Otherwise, the headers are found by their path, since act_stream would bring the other port.
 act_add_unit_test(act_stream_tests
     SOURCES
     ${common_sources}
