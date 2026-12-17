@@ -10,4 +10,5 @@ act_add_unit_test(act_db_core_tests
     test_db_transaction.cpp
     LIBS
     act_db_core
+    act_test_common
 )

@@ -7,6 +7,7 @@
 #include "act_db_core/db_log_helper.hpp"
 // NOLINTNEXTLINE: this include is actually needed
 #include "act_db_core/services/abs_db_manager.hpp"
+#include "act_logger/services/logger_manager.hpp"
 
 #include <SQLiteCpp/Column.h>
 #include <SQLiteCpp/Database.h>
