@@ -14,12 +14,15 @@
 #include "act_logger/abs_log_layout.hpp"
 #include "act_logger/abs_log_output.hpp"
 #include "act_logger/default_log_layout.hpp"
+#include "act_logger/log_level_rule.hpp"
 #include "act_logger/logger.hpp"
 #include "act_logger/text.hpp"
 #include "recording_log_output.hpp"
 
 #include <array>
 #include <atomic>
+#include <cstddef>
+#include <deque>
 #include <map>
 #include <sstream>
 #include <string>
@@ -83,16 +86,16 @@ namespace
       protected:
         DefaultLogLayout m_layout;
         RecordingLogOutput m_output{m_layout};
-        LogManager m_manager;
     };
 
     TEST_F(LogManagerTest, GivesEachOutputItsLevelAndLayout)
     {
         const ShortLayout shortLayout;
         RecordingLogOutput errors(shortLayout, LogsLevel::ERR);
-        m_manager.addOutput(m_output);
-        m_manager.addOutput(errors);
-        const Logger root("app", m_manager);
+        LogManager manager;
+        manager.addOutput(m_output);
+        manager.addOutput(errors);
+        const Logger root("app", manager);
 
         root.info("started");
         root.error("stalled");
@@ -103,8 +106,9 @@ namespace
 
     TEST_F(LogManagerTest, ChangesTheLevelOfAnOutput)
     {
-        m_manager.addOutput(m_output);
-        const Logger root("app", m_manager);
+        LogManager manager;
+        manager.addOutput(m_output);
+        const Logger root("app", manager);
 
         m_output.setMinLevel(LogsLevel::ERR);
         EXPECT_FALSE(root.wouldBeLogged(LogsLevel::WARNING));
@@ -119,12 +123,13 @@ namespace
 
     TEST_F(LogManagerTest, WritesNothingWithoutOutput)
     {
-        const Logger root("app", m_manager);
+        LogManager manager;
+        const Logger root("app", manager);
 
         root.fatal("lost");
         EXPECT_FALSE(root.wouldBeLogged(LogsLevel::FATAL));
 
-        m_manager.addOutput(m_output);
+        manager.addOutput(m_output);
         EXPECT_TRUE(root.wouldBeLogged(LogsLevel::FATAL));
         EXPECT_THAT(m_output.lines(), IsEmpty());
     }
@@ -132,12 +137,13 @@ namespace
     TEST_F(LogManagerTest, IgnoresAnOutputAddedTwice)
     {
         RecordingLogOutput second(m_layout);
-        m_manager.addOutput(m_output);
-        m_manager.addOutput(second);
-        m_manager.addOutput(m_output);
-        m_manager.addOutput(second);
+        LogManager manager;
+        manager.addOutput(m_output);
+        manager.addOutput(second);
+        manager.addOutput(m_output);
+        manager.addOutput(second);
 
-        Logger("app", m_manager).info("text");
+        Logger("app", manager).info("text");
 
         EXPECT_THAT(m_output.lines(), ElementsAre("[INFO] [app] text"));
         EXPECT_THAT(second.lines(), ElementsAre("[INFO] [app] text"));
@@ -151,9 +157,10 @@ namespace
             previous.addOutput(m_output);
             previous.addOutput(second);
         }
-        m_manager.addOutput(m_output);
+        LogManager manager;
+        manager.addOutput(m_output);
 
-        Logger("app", m_manager).info("text");
+        Logger("app", manager).info("text");
 
         EXPECT_THAT(m_output.lines(), ElementsAre("[INFO] [app] text"));
         EXPECT_THAT(second.lines(), IsEmpty());
@@ -164,8 +171,9 @@ namespace
         constexpr int LINES_NB = 1000;
         constexpr std::array<std::string_view, 4> NAMES{"a", "b", "c", "d"};
         SlowOutput output(m_layout);
-        m_manager.addOutput(output);
-        const Logger root("app", m_manager);
+        LogManager manager;
+        manager.addOutput(output);
+        const Logger root("app", manager);
 
         std::vector<std::thread> threads;
         threads.reserve(NAMES.size());
@@ -202,8 +210,16 @@ namespace
     TEST_F(LogManagerTest, CreatesAndDestroysFromAnyThread)
     {
         constexpr int LOGGERS_NB = 2000;
-        m_manager.addOutput(m_output);
-        const Logger root("app", m_manager);
+        constexpr std::size_t RULES_NB = 20;
+        // Several, since a rule added again does nothing
+        std::deque<LogLevelRule> rules;
+        for (std::size_t idx = 0; idx < RULES_NB; ++idx)
+        {
+            rules.emplace_back("app/motor", LogsLevel::ERR);
+        }
+        LogManager manager;
+        manager.addOutput(m_output);
+        Logger root("app", manager);
         std::atomic<int> running{2};
 
         const auto createAndDestroy = [&root, &running] {
@@ -217,25 +233,35 @@ namespace
         };
         std::thread first(createAndDestroy);
         std::thread second(createAndDestroy);
-        std::thread setter([this, &running] {
+        std::thread setter([&] {
+            auto nextRule = rules.begin();
             while (running > 0)
             {
-                m_manager.setLevel("app/motor", LogsLevel::DEBG);
-                m_manager.setLevel("app/motor/phase", LogsLevel::WARNING);
+                if (nextRule != rules.end())
+                {
+                    manager.addRule(*nextRule);
+                    ++nextRule;
+                }
+                root.setLevel(LogsLevel::TRACE);
+                m_output.setMinLevel(LogsLevel::DEBG);
+                manager.setLevel("app/motor", LogsLevel::DEBG);
+                manager.setLevel("app/motor/phase", LogsLevel::WARNING);
             }
         });
         first.join();
         second.join();
         setter.join();
 
-        EXPECT_FALSE(m_manager.setLevel("app/motor", LogsLevel::DEBG));
-        EXPECT_FALSE(m_manager.setLevel("app/motor/phase", LogsLevel::DEBG));
-        EXPECT_TRUE(m_manager.setLevel("app", LogsLevel::DEBG));
+        EXPECT_FALSE(manager.setLevel("app/motor", LogsLevel::DEBG));
+        EXPECT_FALSE(manager.setLevel("app/motor/phase", LogsLevel::DEBG));
+        EXPECT_TRUE(manager.setLevel("app", LogsLevel::DEBG));
     }
 
     TEST_F(LogManagerTest, AddsAnOutputWhileAThreadLogs)
     {
-        const Logger root("app", m_manager);
+        RecordingLogOutput output(m_layout);
+        LogManager manager;
+        const Logger root("app", manager);
         std::thread writer([&root] {
             while (!root.wouldBeLogged(LogsLevel::INFO))
             {
@@ -244,8 +270,7 @@ namespace
             root.info("text");
         });
 
-        RecordingLogOutput output(m_layout);
-        m_manager.addOutput(output);
+        manager.addOutput(output);
         writer.join();
 
         EXPECT_THAT(output.lines(), ElementsAre("[INFO] [app] text"));

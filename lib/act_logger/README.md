@@ -56,7 +56,10 @@ A root starts at `INFO`. A child follows its parent until it has its own level, 
   and to the paths that start with its own: `app/gpio` applies to `app/gpio/led`. The rule with the
   longest path wins.
 
-A level set later replaces the one the logger had.
+A rule added later replaces the level a logger had, except when a longer rule applies to it, or when
+the rule already applies to its parent. `setLevel()` always replaces it.
+
+A path above 96 characters matches nothing: `setLevel()` returns `false`, and the rule is ignored.
 
 ### Outputs and layouts
 

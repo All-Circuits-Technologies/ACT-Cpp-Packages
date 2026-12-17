@@ -46,7 +46,7 @@ bool Logger::wouldBeLogged(foundation::LogsLevel::Enum level) const
 {
     const Logger *logger = this;
     int minLevel = logger->m_level.load(std::memory_order_relaxed);
-    while (minLevel == LEVEL_OF_PARENT && logger->m_parent != nullptr)
+    while (minLevel == LEVEL_OF_PARENT)
     {
         logger = logger->m_parent;
         minLevel = logger->m_level.load(std::memory_order_relaxed);
@@ -69,7 +69,8 @@ void Logger::log(foundation::LogsLevel::Enum level, std::string_view message) co
 Logger::Path Logger::path() const
 {
     Path path;
-    // From the root, without recursion: each turn goes up to the first logger not yet written
+    // A logger only knows its parent, so each turn climbs from this one to the child of the last
+    // name written, and adds its name: for app/motor/phase, app, then motor, then phase
     const Logger *written = nullptr;
     while (written != this)
     {

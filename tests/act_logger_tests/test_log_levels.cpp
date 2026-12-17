@@ -13,6 +13,7 @@
 #include "act_logger/log_level_rule.hpp"
 #include "act_logger/log_manager.hpp"
 #include "act_logger/logger.hpp"
+#include "act_logger/text.hpp"
 #include "recording_log_output.hpp"
 
 #include <string>
@@ -32,11 +33,6 @@ namespace
     class LogLevelsTest : public testing::Test
     {
       protected:
-        LogLevelsTest()
-        {
-            m_manager.addOutput(m_output);
-        }
-
         /** @brief Check the lowest level a logger writes */
         static void ExpectLevel(const Logger &logger, LogsLevel::Enum level)
         {
@@ -49,12 +45,13 @@ namespace
 
         DefaultLogLayout m_layout;
         RecordingLogOutput m_output{m_layout};
-        LogManager m_manager;
     };
 
     TEST_F(LogLevelsTest, StartsAtInfo)
     {
-        const Logger root("app", m_manager);
+        LogManager manager;
+        manager.addOutput(m_output);
+        const Logger root("app", manager);
         const Logger motor("motor", root);
 
         ExpectLevel(root, LogsLevel::INFO);
@@ -63,7 +60,9 @@ namespace
 
     TEST_F(LogLevelsTest, FollowsTheLevelOfItsParent)
     {
-        Logger root("app", m_manager);
+        LogManager manager;
+        manager.addOutput(m_output);
+        Logger root("app", manager);
         const Logger motor("motor", root);
         const Logger phase("phase", motor);
 
@@ -77,7 +76,9 @@ namespace
 
     TEST_F(LogLevelsTest, KeepsItsOwnLevel)
     {
-        Logger root("app", m_manager);
+        LogManager manager;
+        manager.addOutput(m_output);
+        Logger root("app", manager);
         Logger motor("motor", root);
 
         motor.setLevel(LogsLevel::ERR);
@@ -90,13 +91,15 @@ namespace
 
     TEST_F(LogLevelsTest, SetsALevelByPath)
     {
-        const Logger app("app", m_manager);
+        LogManager manager;
+        manager.addOutput(m_output);
+        const Logger app("app", manager);
         const Logger motor("motor", app);
         const Logger phase("phase", motor);
-        const Logger test("test", m_manager);
+        const Logger test("test", manager);
         const Logger otherMotor("motor", test);
 
-        EXPECT_TRUE(m_manager.setLevel("app/motor", LogsLevel::DEBG));
+        EXPECT_TRUE(manager.setLevel("app/motor", LogsLevel::DEBG));
 
         ExpectLevel(motor, LogsLevel::DEBG);
         ExpectLevel(phase, LogsLevel::DEBG);
@@ -106,11 +109,13 @@ namespace
 
     TEST_F(LogLevelsTest, SetsEveryLoggerOfAPath)
     {
-        const Logger app("app", m_manager);
+        LogManager manager;
+        manager.addOutput(m_output);
+        const Logger app("app", manager);
         const Logger first("motor", app);
         const Logger second("motor", app);
 
-        EXPECT_TRUE(m_manager.setLevel("app/motor", LogsLevel::DEBG));
+        EXPECT_TRUE(manager.setLevel("app/motor", LogsLevel::DEBG));
 
         ExpectLevel(first, LogsLevel::DEBG);
         ExpectLevel(second, LogsLevel::DEBG);
@@ -118,14 +123,16 @@ namespace
 
     TEST_F(LogLevelsTest, RefusesAnUnknownPath)
     {
-        const Logger app("app", m_manager);
+        LogManager manager;
+        manager.addOutput(m_output);
+        const Logger app("app", manager);
         const Logger led("gpio/led", app);
 
-        EXPECT_FALSE(m_manager.setLevel("nothing", LogsLevel::DEBG));
-        EXPECT_FALSE(m_manager.setLevel("", LogsLevel::DEBG));
-        EXPECT_FALSE(m_manager.setLevel("ap", LogsLevel::DEBG));
+        EXPECT_FALSE(manager.setLevel("nothing", LogsLevel::DEBG));
+        EXPECT_FALSE(manager.setLevel("", LogsLevel::DEBG));
+        EXPECT_FALSE(manager.setLevel("ap", LogsLevel::DEBG));
         // The start of a name is not a logger
-        EXPECT_FALSE(m_manager.setLevel("app/gpio", LogsLevel::DEBG));
+        EXPECT_FALSE(manager.setLevel("app/gpio", LogsLevel::DEBG));
 
         ExpectLevel(app, LogsLevel::INFO);
         ExpectLevel(led, LogsLevel::INFO);
@@ -133,21 +140,25 @@ namespace
 
     TEST_F(LogLevelsTest, RefusesThePathOfADestroyedLogger)
     {
-        const Logger app("app", m_manager);
+        LogManager manager;
+        manager.addOutput(m_output);
+        const Logger app("app", manager);
         {
             const Logger motor("motor", app);
         }
 
-        EXPECT_FALSE(m_manager.setLevel("app/motor", LogsLevel::DEBG));
-        EXPECT_TRUE(m_manager.setLevel("app", LogsLevel::DEBG));
+        EXPECT_FALSE(manager.setLevel("app/motor", LogsLevel::DEBG));
+        EXPECT_TRUE(manager.setLevel("app", LogsLevel::DEBG));
     }
 
     TEST_F(LogLevelsTest, AppliesARuleAddedBeforeTheLogger)
     {
         LogLevelRule rule("app/motor", LogsLevel::DEBG);
-        m_manager.addRule(rule);
+        LogManager manager;
+        manager.addOutput(m_output);
+        manager.addRule(rule);
 
-        const Logger app("app", m_manager);
+        const Logger app("app", manager);
         const Logger motor("motor", app);
         const Logger motorized("motorized", app);
         motor.debug("text");
@@ -162,9 +173,11 @@ namespace
         std::string path("app");
         LogLevelRule rule(path, LogsLevel::DEBG);
         path = "xxx";
-        m_manager.addRule(rule);
+        LogManager manager;
+        manager.addOutput(m_output);
+        manager.addRule(rule);
 
-        const Logger app("app", m_manager);
+        const Logger app("app", manager);
 
         ExpectLevel(app, LogsLevel::DEBG);
     }
@@ -173,10 +186,10 @@ namespace
     {
         for (const bool preciseFirst : {true, false})
         {
-            LogManager manager;
-            manager.addOutput(m_output);
             LogLevelRule precise("app/motor", LogsLevel::DEBG);
             LogLevelRule general("app", LogsLevel::WARNING);
+            LogManager manager;
+            manager.addOutput(m_output);
             manager.addRule(preciseFirst ? precise : general);
             manager.addRule(preciseFirst ? general : precise);
 
@@ -192,13 +205,13 @@ namespace
     {
         for (const bool preciseFirst : {true, false})
         {
+            LogLevelRule precise("app/motor", LogsLevel::DEBG);
+            LogLevelRule general("app", LogsLevel::WARNING);
             LogManager manager;
             manager.addOutput(m_output);
             const Logger app("app", manager);
             const Logger motor("motor", app);
             const Logger phase("phase", motor);
-            LogLevelRule precise("app/motor", LogsLevel::DEBG);
-            LogLevelRule general("app", LogsLevel::WARNING);
 
             manager.addRule(preciseFirst ? precise : general);
             manager.addRule(preciseFirst ? general : precise);
@@ -212,9 +225,11 @@ namespace
     TEST_F(LogLevelsTest, AppliesARuleToChildrenOfAName)
     {
         LogLevelRule rule("app/gpio", LogsLevel::DEBG);
-        m_manager.addRule(rule);
+        LogManager manager;
+        manager.addOutput(m_output);
+        manager.addRule(rule);
 
-        const Logger app("app", m_manager);
+        const Logger app("app", manager);
         const Logger led("gpio/led", app);
         const Logger other("gpio2/led", app);
 
@@ -225,8 +240,10 @@ namespace
     TEST_F(LogLevelsTest, FollowsAParentThatHasTheRule)
     {
         LogLevelRule rule("app", LogsLevel::DEBG);
-        m_manager.addRule(rule);
-        Logger app("app", m_manager);
+        LogManager manager;
+        manager.addOutput(m_output);
+        manager.addRule(rule);
+        Logger app("app", manager);
         const Logger motor("motor", app);
 
         app.setLevel(LogsLevel::ERR);
@@ -234,14 +251,42 @@ namespace
         ExpectLevel(motor, LogsLevel::ERR);
     }
 
+    TEST_F(LogLevelsTest, MatchesNothingWithAPathThatDoesNotFit)
+    {
+        const std::string name(NAME_LENGTH, 'a');
+        const std::string last(PATH_LENGTH - (2 * (NAME_LENGTH + 1)), 'b');
+        std::string path = name;
+        path.append("/").append(name).append("/").append(last);
+        ASSERT_EQ(path.size(), PATH_LENGTH);
+        // Cut, it is the path of `third`
+        path.append("/leaf");
+        LogLevelRule before(path, LogsLevel::DEBG);
+        LogLevelRule after(path, LogsLevel::DEBG);
+        LogManager manager;
+        manager.addOutput(m_output);
+        manager.addRule(before);
+        const Logger first(name, manager);
+        const Logger second(name, first);
+        const Logger third(last, second);
+        const Logger leaf("leaf", third);
+        manager.addRule(after);
+
+        EXPECT_FALSE(manager.setLevel(path, LogsLevel::DEBG));
+
+        ExpectLevel(third, LogsLevel::INFO);
+        ExpectLevel(leaf, LogsLevel::INFO);
+    }
+
     TEST_F(LogLevelsTest, AppliesTheLastOfTwoRulesOfAPath)
     {
-        const Logger before("app", m_manager);
         LogLevelRule first("app", LogsLevel::DEBG);
         LogLevelRule last("app", LogsLevel::ERR);
-        m_manager.addRule(first);
-        m_manager.addRule(last);
-        const Logger after("app", m_manager);
+        LogManager manager;
+        manager.addOutput(m_output);
+        const Logger before("app", manager);
+        manager.addRule(first);
+        manager.addRule(last);
+        const Logger after("app", manager);
 
         ExpectLevel(before, LogsLevel::ERR);
         ExpectLevel(after, LogsLevel::ERR);
@@ -251,12 +296,14 @@ namespace
     {
         LogLevelRule first("app", LogsLevel::DEBG);
         LogLevelRule second("test", LogsLevel::ERR);
-        m_manager.addRule(first);
-        m_manager.addRule(second);
-        m_manager.addRule(first);
+        LogManager manager;
+        manager.addOutput(m_output);
+        manager.addRule(first);
+        manager.addRule(second);
+        manager.addRule(first);
 
-        const Logger app("app", m_manager);
-        const Logger test("test", m_manager);
+        const Logger app("app", manager);
+        const Logger test("test", manager);
 
         ExpectLevel(app, LogsLevel::DEBG);
         ExpectLevel(test, LogsLevel::ERR);

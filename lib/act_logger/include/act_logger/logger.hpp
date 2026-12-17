@@ -128,7 +128,7 @@ class Logger
     /** @brief Where its lines go */
     LogManager &m_manager;
 
-    /** @brief A LogsLevel::Enum, or LEVEL_OF_PARENT */
+    /** @brief A LogsLevel::Enum, or LEVEL_OF_PARENT, which a root never has */
     std::atomic<int> m_level;
 
     /** @brief Next logger of the manager, protected by its mutex */

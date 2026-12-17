@@ -56,7 +56,7 @@ class LogManager
 
     /**
      * @brief Set the level of the loggers that have a path, as Logger::setLevel() does
-     * @param path The whole path, such as `app/motor`
+     * @param path The whole path, such as `app/motor`; above PATH_LENGTH, no logger has it
      * @param level The level
      * @return False when no logger has this path
      */

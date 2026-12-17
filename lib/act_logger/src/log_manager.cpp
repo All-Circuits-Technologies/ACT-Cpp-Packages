@@ -153,7 +153,7 @@ const LogLevelRule *LogManager::findRule(const Logger &logger) const
     const Logger::Path path = logger.path();
     for (const LogLevelRule *rule = m_firstRule; rule != nullptr; rule = rule->m_next)
     {
-        if (IsUnder(path, rule->m_path) &&
+        if (!rule->m_path.isCut() && IsUnder(path, rule->m_path) &&
             (found == nullptr || rule->m_path.size() > found->m_path.size()))
         {
             found = rule;

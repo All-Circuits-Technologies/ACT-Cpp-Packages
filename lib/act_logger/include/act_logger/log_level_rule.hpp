@@ -20,7 +20,8 @@ class LogLevelRule
   public:
     /**
      * @brief Build a rule, that LogManager::addRule() puts in use
-     * @param path The path, copied; it also applies to what follows it after a `/`
+     * @param path The path, copied; it also applies to what follows it after a `/`. Above
+     *             PATH_LENGTH, the rule is ignored
      * @param level The level
      */
     constexpr LogLevelRule(std::string_view path, foundation::LogsLevel::Enum level)
