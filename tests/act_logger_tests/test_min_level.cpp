@@ -95,14 +95,19 @@ namespace
         EXPECT_TRUE(m_logger.wouldBeLogged(LogsLevel::INFO));
     }
 
-    TEST_F(MinLevelTest, KeepsTheLevelsKnownAtRunTime)
+    TEST_F(MinLevelTest, DropsTheLevelsKnownAtRunTime)
     {
         m_logger.log(LogsLevel::DEBG, "a");
         m_logger.log(LogsLevel::DEBG, "{}", 1);
         m_logger.logStream(LogsLevel::DEBG) << "a" << 1;
 
+        EXPECT_THAT(m_output.lines(), IsEmpty());
+
+        m_logger.log(LogsLevel::INFO, "a");
+        m_logger.log(LogsLevel::INFO, "{}", 1);
+        m_logger.logStream(LogsLevel::INFO) << "a" << 1;
         EXPECT_THAT(m_output.lines(),
-                    ElementsAre("[DEBUG] [app] a", "[DEBUG] [app] 1", "[DEBUG] [app] a1"));
+                    ElementsAre("[INFO] [app] a", "[INFO] [app] 1", "[INFO] [app] a1"));
     }
 
     TEST_F(MinLevelTest, EvaluatesTheArgumentsOfADroppedLine)

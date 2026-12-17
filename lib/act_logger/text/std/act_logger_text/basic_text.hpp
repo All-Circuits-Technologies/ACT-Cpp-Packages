@@ -25,13 +25,17 @@ template <typename T>
 concept Loggable =
     TextLike<T> || requires(std::ostream &stream, const T &value) { stream << value; };
 
-/** @brief Get a value as std::format takes it: a text as a view, any other as it is */
+/** @brief Get a value for std::format: a text as a view, a volatile as a copy, else as it is */
 template <typename T>
 [[nodiscard]] constexpr decltype(auto) toFormatArg(const T &value)
 {
     if constexpr (TextLike<T>)
     {
         return toTextView(value);
+    }
+    else if constexpr (std::is_volatile_v<T>)
+    {
+        return static_cast<std::remove_volatile_t<T>>(value);
     }
     else
     {
@@ -78,7 +82,12 @@ class BasicText
         try
         {
             m_stream.clear();
-            if constexpr (TextLike<T>)
+            if constexpr (std::is_volatile_v<T>)
+            {
+                // Else a volatile 8-bit integer would not be recognised below
+                append(static_cast<std::remove_volatile_t<T>>(value));
+            }
+            else if constexpr (TextLike<T>)
             {
                 m_stream << toTextView(value);
             }

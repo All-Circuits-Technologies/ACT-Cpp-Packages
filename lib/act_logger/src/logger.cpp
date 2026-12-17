@@ -54,9 +54,9 @@ bool Logger::isOn(foundation::LogsLevel::Enum level) const
     return level >= minLevel && level < foundation::LogsLevel::NONE && m_manager.isWritten(level);
 }
 
-void Logger::log(foundation::LogsLevel::Enum level, std::string_view message) const
+void Logger::logText(foundation::LogsLevel::Enum level, std::string_view message) const
 {
-    if (!isOn(level))
+    if (!wouldBeLogged(level))
     {
         return;
     }

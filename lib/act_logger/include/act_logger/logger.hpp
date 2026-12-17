@@ -8,6 +8,7 @@
 #include "act_foundation/text/string.hpp"
 #include "act_logger/logger_stream.hpp"
 #include "act_logger/text.hpp"
+#include "act_logger/text_view.hpp"
 
 #include <atomic>
 #include <string_view>
@@ -18,7 +19,7 @@ namespace act::logger
 
 class LogManager;
 
-/** @brief Below this level, the calls of Logger named after a level are left out of the binary */
+/** @brief Below it nothing is logged, and calls such as debug() are left out of the binary */
 inline constexpr foundation::LogsLevel::Enum MIN_LEVEL = foundation::LogsLevel::ACT_LOG_MIN_LEVEL;
 
 /** @brief What the stream of a level is: one that logs, unless the level is below MIN_LEVEL */
@@ -62,8 +63,7 @@ class Logger
     void setLevel(foundation::LogsLevel::Enum level);
 
     /**
-     * @brief Tell if a line would be written by the calls named after its level, as info()
-     * @note log() and logStream() may still write a line below MIN_LEVEL, for which this is false.
+     * @brief Tell if a line would be written
      * @param level The level of the line
      * @return False below MIN_LEVEL, for NONE, and when no output writes this level
      */
@@ -72,14 +72,19 @@ class Logger
         return IsKept(level) && isOn(level);
     }
 
-    /* ## With a level known at run time: MIN_LEVEL does not apply */
+    /* ## With a level known at run time: below MIN_LEVEL, their code stays in the binary */
   public:
     /**
      * @brief Write a line
      * @param level Its level; nothing is written for NONE
-     * @param message The message, as it is: braces are ordinary characters
+     * @param message The message, of any text type, as it is: braces are ordinary characters
      */
-    void log(foundation::LogsLevel::Enum level, std::string_view message) const;
+    // The default type is for a message in braces, as {data, size}
+    template <TextLike T = std::string_view>
+    void log(foundation::LogsLevel::Enum level, const T &message) const
+    {
+        logText(level, toTextView(message));
+    }
 
     /**
      * @brief Write a line from a format, as `log(level, "v {}", value)`
@@ -94,7 +99,7 @@ class Logger
              const TFirst &first,
              const TRest &...rest) const
     {
-        if (!isOn(level))
+        if (!wouldBeLogged(level))
         {
             return;
         }
@@ -116,11 +121,12 @@ class Logger
     /* ## One set per level: a text, a format, a stream */
   public:
     /** @brief Write a line at the level TRACE */
-    ACT_LOG_ALWAYS_INLINE void trace(std::string_view message) const
+    template <TextLike T = std::string_view>
+    ACT_LOG_ALWAYS_INLINE void trace(const T &message) const
     {
         if (IsKept(foundation::LogsLevel::TRACE))
         {
-            log(foundation::LogsLevel::TRACE, message);
+            logText(foundation::LogsLevel::TRACE, toTextView(message));
         }
     }
 
@@ -144,11 +150,12 @@ class Logger
     }
 
     /** @brief Write a line at the level DEBG */
-    ACT_LOG_ALWAYS_INLINE void debug(std::string_view message) const
+    template <TextLike T = std::string_view>
+    ACT_LOG_ALWAYS_INLINE void debug(const T &message) const
     {
         if (IsKept(foundation::LogsLevel::DEBG))
         {
-            log(foundation::LogsLevel::DEBG, message);
+            logText(foundation::LogsLevel::DEBG, toTextView(message));
         }
     }
 
@@ -172,11 +179,12 @@ class Logger
     }
 
     /** @brief Write a line at the level INFO */
-    ACT_LOG_ALWAYS_INLINE void info(std::string_view message) const
+    template <TextLike T = std::string_view>
+    ACT_LOG_ALWAYS_INLINE void info(const T &message) const
     {
         if (IsKept(foundation::LogsLevel::INFO))
         {
-            log(foundation::LogsLevel::INFO, message);
+            logText(foundation::LogsLevel::INFO, toTextView(message));
         }
     }
 
@@ -200,11 +208,12 @@ class Logger
     }
 
     /** @brief Write a line at the level WARNING */
-    ACT_LOG_ALWAYS_INLINE void warning(std::string_view message) const
+    template <TextLike T = std::string_view>
+    ACT_LOG_ALWAYS_INLINE void warning(const T &message) const
     {
         if (IsKept(foundation::LogsLevel::WARNING))
         {
-            log(foundation::LogsLevel::WARNING, message);
+            logText(foundation::LogsLevel::WARNING, toTextView(message));
         }
     }
 
@@ -228,11 +237,12 @@ class Logger
     }
 
     /** @brief Write a line at the level ERR */
-    ACT_LOG_ALWAYS_INLINE void error(std::string_view message) const
+    template <TextLike T = std::string_view>
+    ACT_LOG_ALWAYS_INLINE void error(const T &message) const
     {
         if (IsKept(foundation::LogsLevel::ERR))
         {
-            log(foundation::LogsLevel::ERR, message);
+            logText(foundation::LogsLevel::ERR, toTextView(message));
         }
     }
 
@@ -256,11 +266,12 @@ class Logger
     }
 
     /** @brief Write a line at the level FATAL; the program goes on */
-    ACT_LOG_ALWAYS_INLINE void fatal(std::string_view message) const
+    template <TextLike T = std::string_view>
+    ACT_LOG_ALWAYS_INLINE void fatal(const T &message) const
     {
         if (IsKept(foundation::LogsLevel::FATAL))
         {
-            log(foundation::LogsLevel::FATAL, message);
+            logText(foundation::LogsLevel::FATAL, toTextView(message));
         }
     }
 
@@ -300,8 +311,11 @@ class Logger
         return level >= MIN_LEVEL;
     }
 
-    /** @brief Tell if at least one output writes a level now, whatever MIN_LEVEL is */
+    /** @brief Do what wouldBeLogged() says, without MIN_LEVEL */
     [[nodiscard]] bool isOn(foundation::LogsLevel::Enum level) const;
+
+    /** @brief Write a line from a text, if its level is on */
+    void logText(foundation::LogsLevel::Enum level, std::string_view message) const;
 
     /** @brief Build the path: the names from the root, joined by `/` */
     [[nodiscard]] Path path() const;

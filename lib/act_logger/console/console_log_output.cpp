@@ -30,6 +30,8 @@ void ConsoleLogOutput::write(foundation::LogsLevel::Enum level, std::string_view
 {
     std::ostream &stream = level < m_minLevelOnStderr ? std::cout : std::cerr;
 
+    // A failure caused elsewhere in the program would silence the console for good
+    stream.clear();
     // One write with its end of line: stderr has no buffer, and another program may write to it
     std::string text(line);
     text += '\n';

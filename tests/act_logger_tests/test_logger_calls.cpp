@@ -9,13 +9,16 @@
  */
 
 #include <act_foundation/logger/logs_level.hpp>
+#include <act_foundation/text/string.hpp>
 
 #include "act_logger/default_log_layout.hpp"
 #include "act_logger/log_manager.hpp"
 #include "act_logger/logger.hpp"
+#include "act_logger/text.hpp"
 #include "recording_log_output.hpp"
 
 #include <cstdint>
+#include <string>
 #include <string_view>
 
 #include <gmock/gmock.h>
@@ -82,6 +85,45 @@ namespace
         m_logger.info("{}");
 
         EXPECT_THAT(m_output.lines(), ElementsAre("[INFO] [app] {\"a\":1}", "[INFO] [app] {}"));
+    }
+
+    TEST_F(LoggerCallsTest, TakesEveryTypeOfText)
+    {
+        constexpr const char *chars = "chars";
+        constexpr std::string_view view = "view";
+
+        m_logger.info("literal");
+        m_logger.info(chars);
+        m_logger.info(view);
+        m_logger.info(std::string("string"));
+        m_logger.info(act::string<NAME_LENGTH>("short"));
+        m_logger.info({chars, 2});
+
+        EXPECT_THAT(m_output.lines(),
+                    ElementsAre("[INFO] [app] literal",
+                                "[INFO] [app] chars",
+                                "[INFO] [app] view",
+                                "[INFO] [app] string",
+                                "[INFO] [app] short",
+                                "[INFO] [app] ch"));
+    }
+
+    TEST_F(LoggerCallsTest, WritesANullPointerAsText)
+    {
+        const char *null = nullptr;
+
+        m_logger.info(null);
+        m_logger.log(LogsLevel::INFO, null);
+        m_logger.info("{}", null);
+        m_logger.infoStream() << null;
+        m_logger.debug(null);
+        m_logger.log(LogsLevel::DEBG, null);
+
+        EXPECT_THAT(m_output.lines(),
+                    ElementsAre("[INFO] [app] (null)",
+                                "[INFO] [app] (null)",
+                                "[INFO] [app] (null)",
+                                "[INFO] [app] (null)"));
     }
 
     TEST_F(LoggerCallsTest, GivesItsLevelToEachFormat)

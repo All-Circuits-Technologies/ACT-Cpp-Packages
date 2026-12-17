@@ -15,8 +15,8 @@
 #
 # Each engine is a folder of text/, with headers of the same names.
 #
-# ACT_LOG_MIN_LEVEL is a value of LogsLevel::Enum. Below it, the calls named after a level, as
-# debug(), leave neither code nor text in an optimised binary.
+# ACT_LOG_MIN_LEVEL is a value of LogsLevel::Enum. Below it nothing is logged, and the calls
+# named after a level, as debug(), leave neither code nor text in an optimised binary.
 #
 # act_logger_console, a library of its own, is the output for stdout and stderr. It is only declared
 # where a console exists.

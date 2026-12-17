@@ -19,6 +19,7 @@
 
 #include <cstdlib>
 #include <iomanip>
+#include <ios>
 #include <iostream>
 #include <string>
 
@@ -143,6 +144,22 @@ namespace
         stopCapture();
 
         EXPECT_EQ(getStdout(), "text\n");
+    }
+
+    TEST_F(ConsoleLogOutputTest, WritesAfterAFailureOfTheStream)
+    {
+        ConsoleLogOutput output(m_layout);
+
+        std::cout.setstate(std::ios_base::failbit);
+        std::cerr.setstate(std::ios_base::badbit);
+        output.write(LogsLevel::INFO, "a");
+        output.write(LogsLevel::ERR, "b");
+        std::cout.clear();
+        std::cerr.clear();
+        stopCapture();
+
+        EXPECT_EQ(getStdout(), "a\n");
+        EXPECT_EQ(getStderr(), "b\n");
     }
 
     // Without the fixture: EXPECT_EXIT captures stderr itself

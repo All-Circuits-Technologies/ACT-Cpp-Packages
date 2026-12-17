@@ -75,19 +75,19 @@ stream << speed;
 
 - When the level is off, the arguments are evaluated, but not formatted.
 - A stream checks its level once, when it is created. An empty one writes nothing.
+- Arguments without a `{}` are dropped without an error, as `std::format` does.
+- Cast an `enum class` to an integer to log it.
 - A line never throws. If the `operator<<` of a value does, the line keeps what came before.
 - With `std`, `getStream()` gives the `std::ostringstream` of a stream.
 
 ### Minimum level of the build
 
 The CMake option `ACT_LOG_MIN_LEVEL` is `TRACE` (default), `DEBG`, `INFO`, `WARNING`, `ERR`, `FATAL`
-or `NONE`. Below it, the calls named after a level leave neither code nor text in a binary built with
-`-Os` or `-O2`. They are still checked by the compiler.
+or `NONE`. Below it, nothing is logged. The calls named after a level leave neither code nor text in
+a binary built with `-Os` or `-O2`, and are still checked by the compiler.
 
 - It is the same for the whole program: set it with CMake, not in a source file.
-- It does not apply to `log(level, ...)` and `logStream(level)`.
-- `wouldBeLogged(level)` tells what `info()` and the like do: it is `false` below the minimum, where
-  `log(level, ...)` may still write.
+- `log(level, ...)` and `logStream(level)` follow it when the program runs: their code stays.
 - Below it, `debugStream()` returns another class than `LoggerStream`: keep a stream with `auto`.
 
 ### Levels

@@ -100,6 +100,23 @@ namespace
         ExpectWritten(false, "false");
     }
 
+    TEST(TextTest, WritesAVolatileAsItsType)
+    {
+        const volatile int integer = -1;
+        const volatile std::uint8_t byte = 65;
+        const volatile bool boolean = true;
+        const volatile char character = 'A';
+        const volatile float real = 1.5F;
+
+        ExpectWritten(integer, "-1");
+        ExpectWritten(byte, "65");
+        ExpectWritten(boolean, "true");
+        ExpectWritten(character, "A");
+        MessageText text;
+        text.format("{:.1f}", real);
+        EXPECT_EQ(text.view(), "1.5");
+    }
+
     TEST(TextTest, WritesHexadecimal)
     {
         MessageText text;

@@ -14,7 +14,7 @@ namespace act::logger
 LoggerStream::LoggerStream(const Logger &logger, foundation::LogsLevel::Enum level)
     : m_logger(logger),
       m_level(level),
-      m_isOn(logger.isOn(level))
+      m_isOn(logger.wouldBeLogged(level))
 {
     if (m_isOn)
     {
