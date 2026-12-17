@@ -23,10 +23,9 @@ ArchiveReader::ArchiveReader(std::unique_ptr<Impl> impl)
 
 ArchiveReader::~ArchiveReader() = default;
 
-std::unique_ptr<ArchiveReader> ArchiveReader::OpenFromMemory(
-    const std::string &data,
-    const ArchiveReaderOptions &options,
-    const act::foundation::AbsLogger &logger)
+std::unique_ptr<ArchiveReader> ArchiveReader::OpenFromMemory(const std::string &data,
+                                                             const ArchiveReaderOptions &options,
+                                                             const act::logger::Logger &logger)
 {
     auto impl = std::make_unique<Impl>(data, options, logger);
     if (!impl->open())
