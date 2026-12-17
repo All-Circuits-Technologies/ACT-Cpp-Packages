@@ -9,4 +9,5 @@ act_add_unit_test(act_threading_tests
     test_reusable_thread.cpp
     LIBS
     act_threading
+    act_test_common
 )

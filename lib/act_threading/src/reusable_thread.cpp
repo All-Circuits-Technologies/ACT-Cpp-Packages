@@ -4,7 +4,7 @@
 
 #include "act_threading/reusable_thread.hpp"
 
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_logger/logger.hpp"
 #include "act_threading/types/reusable_thread_result.hpp"
 
 #include <functional>
@@ -39,7 +39,7 @@ bool ReusableThread::isRunning() const
 
 ReusableThreadResult::Enum ReusableThread::startProcess(
     bool waitToJoin,
-    const act::foundation::AbsLogger &logger,
+    const act::logger::Logger &logger,
     const std::function<std::thread *()> &threadFactory)
 {
     // This mutex protects the start process in case start() is called from different threads
