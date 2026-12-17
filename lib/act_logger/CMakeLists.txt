@@ -21,7 +21,9 @@
 # act_logger_console, a library of its own, is the output for stdout and stderr. It is only declared
 # where a console exists.
 #
-# Dependencies: act_foundation, act_os, act_text, and etl when ACT_TEXT is fixed
+# Without an OS, only Logger and what it uses are built.
+#
+# Dependencies: act_foundation, act_os, act_text with an OS, and etl when ACT_TEXT is fixed
 # -----------------------------------------------------------------------------
 
 # Keep the options a project sets as normal variables, even if it asks for an older CMake
@@ -86,7 +88,9 @@ endfunction()
 # The unit tests of this repository run both engines, and a minimum level. PROJECT_IS_TOP_LEVEL alone
 # is also true in a project that only adds this library.
 set(act_logger_is_tested OFF)
-if(BUILD_TESTS AND PROJECT_IS_TOP_LEVEL AND PROJECT_NAME STREQUAL "act_cpp_packages")
+if(BUILD_TESTS AND PROJECT_IS_TOP_LEVEL AND PROJECT_NAME STREQUAL "act_cpp_packages"
+    AND NOT CMAKE_SYSTEM_NAME STREQUAL "Generic"
+)
     set(act_logger_is_tested ON)
 endif()
 
@@ -106,23 +110,26 @@ if(NOT TARGET etl::etl AND (ACT_TEXT STREQUAL "fixed" OR act_logger_is_tested))
 endif()
 
 act_logger_add_library(act_logger ${ACT_TEXT} ${ACT_LOG_MIN_LEVEL})
-# Not in the libraries of the tests below: act_text links act_logger, so they would have both
-target_sources(act_logger
-    PRIVATE
-    # Helpers
-    src/helpers/logger_helper.cpp
-    src/helpers/multi_external_logger.cpp
-    src/helpers/sub_logger_helper.cpp
+# Not in the libraries of the tests below: act_text links act_logger, so they would have both.
+# Nor without an OS: they need the heap and act_text
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Generic")
+    target_sources(act_logger
+        PRIVATE
+        # Helpers
+        src/helpers/logger_helper.cpp
+        src/helpers/multi_external_logger.cpp
+        src/helpers/sub_logger_helper.cpp
 
-    # Printers
-    src/printers/abs_external_logger.cpp
-    src/printers/std_console_logger.cpp
+        # Printers
+        src/printers/abs_external_logger.cpp
+        src/printers/std_console_logger.cpp
 
-    # Services
-    src/services/abs_logger_manager.cpp
-    src/services/logger_manager.cpp
-)
-target_link_libraries(act_logger PUBLIC act_text)
+        # Services
+        src/services/abs_logger_manager.cpp
+        src/services/logger_manager.cpp
+    )
+    target_link_libraries(act_logger PUBLIC act_text)
+endif()
 
 if(act_logger_is_tested)
     act_logger_add_library(act_logger_${ACT_TEXT}_min_info ${ACT_TEXT} INFO)

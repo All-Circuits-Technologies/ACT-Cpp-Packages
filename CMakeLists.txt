@@ -61,6 +61,7 @@ endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
     # The libraries that work without an OS, or have a port for FreeRTOS
     add_subdirectory(lib/act_foundation)
+    add_subdirectory(lib/act_logger)
     add_subdirectory(lib/act_os)
 else()
     add_subdirectory(lib/act_archive)

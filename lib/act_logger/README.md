@@ -12,7 +12,7 @@ act_foundation (`AbsLogger`, `LogsLevel`, `LoggerStream`).
 
 - act_foundation
 - act_os
-- act_text
+- act_text, except on a microcontroller
 - [ETL](https://www.etlcpp.com/) 20.49, only when `ACT_TEXT` is `fixed`
 
 ## Features
@@ -49,6 +49,9 @@ int main()
     motor.error("stalled at {} mm", 3); // [ERROR] [app/motor] stalled at 3 mm
 }
 ```
+
+Without an OS, the library holds only these classes, not the older helpers, printers and services.
+Set `ACT_TEXT` to `fixed` there: `std` does not build without exceptions.
 
 Each object is declared before those that use it, and outlives them. Destroying a logger before its
 children is an `assert()`. On a microcontroller, the one of newlib links `printf` and the heap: define
@@ -133,6 +136,16 @@ package `etl`.
 
 Both write texts, integers, `char`, `bool` and floats. Only `std` writes the types that have an
 `operator<<(std::ostream &)`, and takes the manipulators such as `std::hex`.
+
+### Size with `fixed`
+
+On a Cortex-M4, with GCC 14 and `-Os`, beyond a firmware that has the kernel and a mutex:
+
+| Use                  | Flash       |
+| -------------------- | ----------- |
+| Texts and streams    | 3.7 KB      |
+| Formats too          | 7.5 KB      |
+| A float, in a format | 3.7 KB more |
 
 ### Formats with `fixed`
 
