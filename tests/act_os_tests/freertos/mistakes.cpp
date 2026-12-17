@@ -8,9 +8,12 @@
  */
 
 #include "act_os/assert.hpp"
+#include "act_os/critical_section.hpp"
 #include "act_os/mutex.hpp"
+#include "act_os/notification.hpp"
 #include "act_os/recursive_mutex.hpp"
 
+#include "fake_interrupt.hpp"
 #include "test_threads.hpp"
 
 #include "FreeRTOS.h"
@@ -25,46 +28,126 @@
 namespace
 {
 
-void MakeMistake(void *name)
+using act::os::CriticalSection;
+using act::os::Mutex;
+using act::os::Notification;
+using act::os::RecursiveMutex;
+
+/** @brief A mistake, and the name that CTest gives to it */
+struct Mistake
 {
-    const std::string_view mistake = static_cast<const char *>(name);
-    act::os::Mutex mutex;
-    act::os::RecursiveMutex recursiveMutex;
-    if (mistake == "assert_fails")
+    std::string_view name;
+    void (*make)();
+};
+
+constexpr std::array MISTAKES{
+    Mistake{.name = "assert_fails",
+            .make =
+                []() {
+                    const bool isWrong = false;
+                    ACT_OS_ASSERT(isWrong && "an assertion of the port");
+                }},
+    Mistake{.name = "double_lock",
+            .make =
+                []() {
+                    Mutex mutex;
+                    mutex.lock();
+                    mutex.lock();
+                }},
+    Mistake{.name = "double_unlock",
+            .make =
+                []() {
+                    Mutex mutex;
+                    mutex.lock();
+                    mutex.unlock();
+                    mutex.unlock();
+                }},
+    Mistake{.name = "unlock_never_locked",
+            .make =
+                []() {
+                    Mutex mutex;
+                    mutex.unlock();
+                }},
+    Mistake{.name = "recursive_unlock_too_many",
+            .make =
+                []() {
+                    RecursiveMutex mutex;
+                    mutex.lock();
+                    mutex.unlock();
+                    mutex.unlock();
+                }},
+    Mistake{.name = "recursive_unlock_never_locked",
+            .make =
+                []() {
+                    RecursiveMutex mutex;
+                    mutex.unlock();
+                }},
+    Mistake{.name = "recursive_unlock_by_another",
+            .make =
+                []() {
+                    RecursiveMutex mutex;
+                    act::os::RunInThreads(1, [&mutex]() { mutex.lock(); });
+                    mutex.unlock();
+                }},
+    Mistake{.name = "critical_section_twice",
+            .make =
+                []() {
+                    CriticalSection section;
+                    section.lock();
+                    section.lock();
+                }},
+    Mistake{.name = "critical_section_unlock_never_locked",
+            .make =
+                []() {
+                    CriticalSection section;
+                    section.unlock();
+                }},
+    Mistake{.name = "critical_section_in_too_urgent_interrupt",
+            .make =
+                []() {
+                    CriticalSection section;
+                    isInterruptTooUrgent = 1;
+                    act::os::RunAsInterrupt([&section]() { section.lock(); });
+                }},
+    Mistake{.name = "notification_two_wait",
+            .make =
+                []() {
+                    Notification notification;
+                    act::os::RunInThreads(2, [&notification]() { notification.wait(); });
+                }},
+    Mistake{.name = "notification_wait_in_interrupt",
+            .make =
+                []() {
+                    Notification notification;
+                    act::os::RunAsInterrupt([&notification]() { notification.wait(); });
+                }},
+};
+
+/** @brief The mistakes made before the scheduler starts */
+constexpr std::array EARLY_MISTAKES{
+    Mistake{.name = "notification_wait_before_the_scheduler",
+            .make =
+                []() {
+                    Notification notification;
+                    notification.wait();
+                }},
+};
+
+/** @brief Make the mistake of a name, if the list has it */
+void Make(std::span<const Mistake> mistakes, std::string_view name)
+{
+    for (const Mistake &mistake : mistakes)
     {
-        const bool isWrong = false;
-        ACT_OS_ASSERT(isWrong && "an assertion of the port");
+        if (mistake.name == name)
+        {
+            mistake.make();
+        }
     }
-    else if (mistake == "double_lock")
-    {
-        mutex.lock();
-        mutex.lock();
-    }
-    else if (mistake == "double_unlock")
-    {
-        mutex.lock();
-        mutex.unlock();
-        mutex.unlock();
-    }
-    else if (mistake == "unlock_never_locked")
-    {
-        mutex.unlock();
-    }
-    else if (mistake == "recursive_unlock_too_many")
-    {
-        recursiveMutex.lock();
-        recursiveMutex.unlock();
-        recursiveMutex.unlock();
-    }
-    else if (mistake == "recursive_unlock_never_locked")
-    {
-        recursiveMutex.unlock();
-    }
-    else if (mistake == "recursive_unlock_by_another")
-    {
-        act::os::RunInThreads(1, [&recursiveMutex]() { recursiveMutex.lock(); });
-        recursiveMutex.unlock();
-    }
+}
+
+void RunTask(void *name)
+{
+    Make(MISTAKES, static_cast<const char *>(name));
     vTaskEndScheduler();
 }
 
@@ -81,15 +164,11 @@ int main(int argc, char **argv)
     // CTest takes a program killed by a signal for a failure, whatever it printed
     static_cast<void>(std::signal(SIGABRT, [](int /*signal*/) { std::_Exit(EXIT_FAILURE); }));
 
+    Make(EARLY_MISTAKES, args.back());
+
     static StaticTask_t CONTROL;
     static std::array<StackType_t, configMINIMAL_STACK_SIZE> STACK;
-    xTaskCreateStatic(&MakeMistake,
-                      "mistake",
-                      STACK.size(),
-                      args.back(),
-                      1,
-                      STACK.data(),
-                      &CONTROL);
+    xTaskCreateStatic(&RunTask, "mistake", STACK.size(), args.back(), 1, STACK.data(), &CONTROL);
     vTaskStartScheduler();
 
     return 0;

@@ -4,7 +4,9 @@
 
 #pragma once
 
+#include "act_os/critical_section.hpp"
 #include "act_os/mutex.hpp"
+#include "act_os/notification.hpp"
 #include "act_os/recursive_mutex.hpp"
 
 namespace act::os
@@ -15,9 +17,16 @@ namespace act::os
 /** @brief Taken before the scheduler starts, then used by the tests */
 extern constinit Mutex EARLY_MUTEX;
 extern constinit RecursiveMutex EARLY_RECURSIVE_MUTEX;
+extern constinit CriticalSection EARLY_SECTION;
 
 /** @brief What EARLY_MUTEX.try_lock() returned before the scheduler started */
 extern constinit bool IS_EARLY_TRY_LOCK_OK;
+
+/** @brief How many times EARLY_SECTION was taken before the scheduler started */
+extern constinit int EARLY_SECTION_USES_NB;
+
+/** @brief Notified before the scheduler starts, then waited for by a test */
+extern constinit Notification EARLY_NOTIFICATION;
 
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 

@@ -19,17 +19,6 @@ namespace act::os
 {
 
 /**
- * @brief Tell if the kernel can be used
- *
- * Before, only one flow of control runs, so there is nothing to protect. And on a Cortex-M, a
- * critical section of the kernel would leave the interrupts masked until the scheduler starts.
- */
-inline bool IsSchedulerStarted()
-{
-    return xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED;
-}
-
-/**
  * @brief Get the mutex of the kernel, created if this is its first use
  * @param create Creates the mutex in the storage it receives
  */
