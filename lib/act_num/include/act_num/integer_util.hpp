@@ -4,8 +4,11 @@
 
 #pragma once
 
+#include <charconv>
 #include <concepts>
 #include <optional>
+#include <string_view>
+#include <system_error>
 #include <type_traits>
 #include <utility>
 
@@ -27,6 +30,20 @@ concept CastableInteger =
     std::integral<T> && !std::is_const_v<T> && !std::is_volatile_v<T> && !std::same_as<T, bool> &&
     !std::same_as<T, char> && !std::same_as<T, wchar_t> && !std::same_as<T, char8_t> &&
     !std::same_as<T, char16_t> && !std::same_as<T, char32_t>;
+
+/**
+ * @brief An unsigned integer type which std::from_chars reads as a number: an unsigned integer
+ *        type, without const or volatile, so neither bool nor a character type (char8_t, char16_t
+ *        and char32_t are unsigned, but they hold a character, not a number)
+ * @note uint8_t, uint16_t, uint32_t and uint64_t are accepted.
+ */
+template <typename T>
+concept UnsignedInteger = CastableInteger<T> && std::unsigned_integral<T>;
+
+/* ## Constants */
+
+/** @brief Base of the hexadecimal notation, as std::from_chars takes it */
+constexpr int HEXADECIMAL_BASE{16};
 
 /* ## Methods */
 
@@ -52,6 +69,37 @@ constexpr std::optional<To> CheckedCast(From value) noexcept
     }
 
     return static_cast<To>(value);
+}
+
+/**
+ * @brief Read an unsigned integer from a string of hexadecimal digits, nullopt when it is not one
+ *        or when the number does not fit
+ * @tparam To The unsigned integer type to read
+ * @param hex The hexadecimal digits, in lowercase, uppercase or both, and nothing else
+ * @return The number as a @p To, std::nullopt when @p hex is empty, holds anything but
+ *         hexadecimal digits, or holds a number above the largest value of @p To
+ * @note The whole string is the number: a prefix ("0x"), a sign, a space, a separator or a
+ *       character after the digits makes it invalid, where strtoul or std::stoul would read what
+ *       comes before it and ignore the rest.
+ * @note Leading zeros are digits like the others: "00ff" and "ff" are the same number, however
+ *       many zeros come first, as long as the number fits @p To.
+ * @note Not usable in a constant expression (std::from_chars is not, before C++23).
+ * @note @p To must be an UnsignedInteger, neither bool nor a character type.
+ */
+template <UnsignedInteger To>
+std::optional<To> FromHexString(std::string_view hex) noexcept
+{
+    const char *const first{hex.data()};
+    const char *const last{first + hex.size()};
+
+    To value{0};
+    const std::from_chars_result result{std::from_chars(first, last, value, HEXADECIMAL_BASE)};
+    if (result.ec != std::errc{} || result.ptr != last)
+    {
+        return std::nullopt;
+    }
+
+    return value;
 }
 
 } // namespace act::num::IntegerUtil
