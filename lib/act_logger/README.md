@@ -5,7 +5,7 @@
 # act_logger
 
 The logger of the ACT C++ modules: loggers that form a tree, whose lines go to the outputs of the
-project, on a PC as on a microcontroller.
+project, on Linux as on a microcontroller.
 
 ## Dependencies
 
