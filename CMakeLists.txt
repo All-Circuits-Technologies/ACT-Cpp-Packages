@@ -43,6 +43,16 @@ option(BUILD_DEMOS "Build demo applications" OFF)
 option(BUILD_TESTS "Build tests" OFF)
 
 # -----------------------------------------------------------------------------
+# Dependencies of the tests
+# -----------------------------------------------------------------------------
+# act_os declares its FreeRTOS port when the target of the kernel exists, so before the libraries.
+# A project that includes this one brings its own kernel.
+
+if(BUILD_TESTS AND PROJECT_IS_TOP_LEVEL)
+    find_package(FreeRTOS-Kernel QUIET)
+endif()
+
+# -----------------------------------------------------------------------------
 # Library Modules
 #-----------------------------------------------------------------------------
 # Modules are listed alphabetically for simplicity.

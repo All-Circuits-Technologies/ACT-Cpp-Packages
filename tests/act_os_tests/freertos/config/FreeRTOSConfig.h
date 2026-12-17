@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: 2026 Dorian Benech <dorian.benech@allcircuits.com>
+//
+// SPDX-License-Identifier: LicenseRef-ALLCircuits-ACT-1.1
+
+/**
+ * @file FreeRTOSConfig.h
+ * @brief Configuration of the kernel for the unit tests, on its POSIX port
+ */
+
+#pragma once
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+#define configUSE_PREEMPTION 1
+#define configUSE_TIME_SLICING 1
+#define configTICK_RATE_HZ 1000
+#define configTICK_TYPE_WIDTH_IN_BITS TICK_TYPE_WIDTH_32_BITS
+#define configMAX_PRIORITIES 6
+/* Only holds the data of the port: the stack the task runs on is the one of its pthread */
+#define configMINIMAL_STACK_SIZE 256
+#define configUSE_IDLE_HOOK 0
+#define configUSE_TICK_HOOK 0
+#define configUSE_TIMERS 0
+#define configCHECK_FOR_STACK_OVERFLOW 0
+
+#define configSUPPORT_STATIC_ALLOCATION 1
+#define configSUPPORT_DYNAMIC_ALLOCATION 0
+#define configKERNEL_PROVIDED_STATIC_MEMORY 1
+
+#define configUSE_MUTEXES 1
+#define INCLUDE_xTaskGetSchedulerState 1
+#define INCLUDE_xSemaphoreGetMutexHolder 1
+
+/* For the tests themselves */
+#define INCLUDE_eTaskGetState 1
+#define INCLUDE_uxTaskPriorityGet 1
+#define INCLUDE_vTaskDelay 1
+#define INCLUDE_vTaskDelete 1
+#define INCLUDE_vTaskSuspend 1
+
+/* Not assert(), which a release build removes */
+#define configASSERT(condition)                                                                    \
+    do                                                                                             \
+    {                                                                                              \
+        if (!(condition))                                                                          \
+        {                                                                                          \
+            fprintf(stderr, "%s:%d: Assertion `%s' failed\n", __FILE__, __LINE__, #condition);     \
+            abort();                                                                               \
+        }                                                                                          \
+    } while (0)
+
+/*
+ * Called in the middle of the creation of a mutex. The sleep is longer than a tick: if the creation
+ * is not protected, another task always runs here.
+ */
+#define traceCREATE_MUTEX(mutex)                                                                   \
+    do                                                                                             \
+    {                                                                                              \
+        configASSERT(xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED);                       \
+        usleep(2000);                                                                              \
+    } while (0)

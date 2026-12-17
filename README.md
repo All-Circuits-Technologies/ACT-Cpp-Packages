@@ -100,7 +100,8 @@ The unit tests use [GoogleTest](https://github.com/google/googletest) and are re
 CTest. Each library has its own test executable, built from `tests/<module>_tests/test_*.cpp`.
 
 The `dev` preset of [`CMakePresets.json`](CMakePresets.json) builds the libraries and the tests in
-`build/dev/`. It fetches a pinned GoogleTest release through the dependency provider of
+`build/dev/`. It fetches pinned releases of GoogleTest and of the FreeRTOS kernel through the
+dependency provider of
 [`cmake/dependencies/fetch_provider.cmake`](cmake/dependencies/fetch_provider.cmake), so only the
 dependencies of the libraries themselves need to be installed (see the package dependencies of
 [`.devcontainer/image/Dockerfile`](.devcontainer/image/Dockerfile)):
@@ -112,7 +113,7 @@ ctest --preset dev
 ```
 
 A build configured without the presets (`cmake -DBUILD_TESTS=ON ..`) looks for GoogleTest on the
-system instead.
+system instead, and skips the tests that need the FreeRTOS kernel if it does not find it.
 
 The CI runs the same three commands on every push.
 

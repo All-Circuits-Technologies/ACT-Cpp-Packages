@@ -8,10 +8,11 @@
 # Each class is declared once, in include/. A port is a target that gives the native types, in
 # act_os_port/, and the body of the methods.
 #
-#   - act_os     : what a library links, leads to the port named by ACT_OS_PORT
-#   - act_os_std : the port for a PC and Linux, not declared without an OS
+#   - act_os          : what a library links, leads to the port named by ACT_OS_PORT
+#   - act_os_std      : the port for a PC and Linux, not declared without an OS
+#   - act_os_freertos : the port for FreeRTOS, declared when the target of its kernel exists
 #
-# Dependencies: None
+# Dependencies: None, except freertos_kernel for act_os_freertos
 # -----------------------------------------------------------------------------
 
 # Keep the ACT_OS_PORT a project sets as a normal variable, even if it asks for an older CMake
@@ -52,6 +53,32 @@ if(NOT CMAKE_SYSTEM_NAME STREQUAL "Generic")
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/std/"
         DESTINATION "include"
         FILES_MATCHING PATTERN "*.hpp"
+    )
+endif()
+
+# -----------------------------------------------------------------------------
+# Port for FreeRTOS
+# -----------------------------------------------------------------------------
+
+# The name the official kernel gives to its target. The project brings it, with its configuration
+if(TARGET freertos_kernel)
+    add_library(act_os_freertos STATIC
+        freertos/mutex.cpp
+    )
+
+    # Not installed: its headers would overwrite those of act_os_std
+    target_include_directories(act_os_freertos
+        PUBLIC
+        include
+        freertos
+    )
+
+    # C++20 required
+    target_compile_features(act_os_freertos PUBLIC cxx_std_20)
+
+    target_link_libraries(act_os_freertos
+        PUBLIC
+        freertos_kernel
     )
 endif()
 

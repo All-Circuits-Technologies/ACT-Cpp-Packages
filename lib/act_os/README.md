@@ -17,7 +17,7 @@ its OS and the body of the methods: a method that is missing or different in a p
 
 ## Dependencies
 
-None.
+None, except for the FreeRTOS port, which needs the kernel of the project.
 
 ## Usage
 
@@ -41,9 +41,10 @@ A mutex is neither copied nor moved. It can be a global, even one used before `m
 
 `ACT_OS_PORT` is the name of the CMake target of the port.
 
-| Port         | OS                           |
-| ------------ | ---------------------------- |
-| `act_os_std` | A PC and Linux (the default) |
+| Port              | OS                           |
+| ----------------- | ---------------------------- |
+| `act_os_std`      | A PC and Linux (the default) |
+| `act_os_freertos` | FreeRTOS                     |
 
 To use another one, set it before adding the library:
 
@@ -57,6 +58,33 @@ The target itself may be declared later. The configuration fails if it does not 
 `act_os_std` is not declared when `CMAKE_SYSTEM_NAME` is `Generic`, the value for a microcontroller:
 such a project must set `ACT_OS_PORT`.
 
+### FreeRTOS
+
+`act_os_freertos` is only declared when the target `freertos_kernel`, the name the official kernel
+gives itself, exists before this library is added:
+
+```cmake
+add_subdirectory(path/to/FreeRTOS-Kernel)
+set(ACT_OS_PORT act_os_freertos)
+add_subdirectory(path/to/act_cpp_packages/lib/act_os)
+```
+
+`FreeRTOSConfig.h` must set these to 1:
+
+- `configSUPPORT_STATIC_ALLOCATION`
+- `configUSE_MUTEXES`
+- `INCLUDE_xTaskGetSchedulerState`
+- `INCLUDE_xSemaphoreGetMutexHolder`
+
+What it guarantees:
+
+- Nothing is allocated: the memory of the kernel mutex is in the object, and it is created at the
+  first use.
+- Before the scheduler starts, `lock()` and `unlock()` do nothing and `try_lock()` returns true.
+- A task that holds a mutex is raised to the priority of the highest one that waits for it.
+
+`act_os_freertos` is not installed by `cmake --install`.
+
 ## Adding a port
 
 A port can live in the repository of the project. It is a library target that:
@@ -66,15 +94,18 @@ A port can live in the repository of the project. It is a library target that:
 - defines the methods of `act::os::Mutex`
 - exposes to its users the `include/` directory of `act_os` and the one that holds `act_os_port/`
 
-[`std/`](std/) is an example.
+[`std/`](std/) and [`freertos/`](freertos/) are examples.
 
 ## Mistakes of the caller
 
-With `act_os_std`, none of these is detected:
+| Mistake                                 | `act_os_std`                 | `act_os_freertos`           |
+| --------------------------------------- | ---------------------------- | --------------------------- |
+| Taking a mutex twice in the same thread | Not detected, usually blocks | `configASSERT`              |
+| Giving it back without holding it       | Not detected                 | `configASSERT`              |
+| Taking it in an interrupt               | -                            | `configASSERT` on Cortex-M4 |
+| Destroying it while a thread holds it   | Not detected                 | Not detected                |
 
-- taking a mutex twice in the same thread, which usually blocks
-- giving it back without holding it
-- destroying it while a thread holds it
+A FreeRTOS project that does not define `configASSERT` detects none of them.
 
 ## License
 
