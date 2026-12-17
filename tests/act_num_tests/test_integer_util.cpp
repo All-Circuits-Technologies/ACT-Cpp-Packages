@@ -55,6 +55,12 @@ namespace
     template <typename To>
     concept CanFromHexString = requires(std::string_view hex) { FromHexString<To>(hex); };
 
+    /** @brief 2^32: the first number above the range of a 32-bit unsigned type */
+    constexpr double TWO_POW_32{4294967296.0};
+
+    /** @brief A number with a fractional part */
+    constexpr double FRACTIONAL{2.5};
+
     /** @brief 2^63 and 2^64: the doubles which the largest values of the 64-bit types give */
     constexpr double TWO_POW_63{9223372036854775808.0};
     constexpr double TWO_POW_64{18446744073709551616.0};
@@ -523,20 +529,22 @@ namespace
 
     TEST(IntegerUtilTest, FromDoubleIsUsableInAConstantExpression)
     {
-        static_assert(FromDouble<std::uint32_t>(4294967295.0).has_value());
-        static_assert(!FromDouble<std::uint32_t>(4294967296.0).has_value());
-        static_assert(!FromDouble<std::uint32_t>(2.5).has_value());
+        static_assert(FromDouble<std::uint32_t>(TWO_POW_32 - 1.0).has_value());
+        static_assert(!FromDouble<std::uint32_t>(TWO_POW_32).has_value());
+        static_assert(!FromDouble<std::uint32_t>(FRACTIONAL).has_value());
         static_assert(!FromDouble<std::uint32_t>(-1.0).has_value());
         static_assert(
             !FromDouble<std::uint32_t>(std::numeric_limits<double>::quiet_NaN()).has_value());
         static_assert(
             !FromDouble<std::int32_t>(std::numeric_limits<double>::infinity()).has_value());
-        static_assert(FromDouble<std::int8_t>(-128.0).value() == INT8_LOWEST);
+        static_assert(FromDouble<std::int8_t>(static_cast<double>(INT8_LOWEST)).value() ==
+                      INT8_LOWEST);
         static_assert(!FromDouble<std::uint64_t>(TWO_POW_64).has_value());
         static_assert(noexcept(FromDouble<std::uint8_t>(0.0)));
 
-        constexpr std::optional<std::uint32_t> converted{FromDouble<std::uint32_t>(517675.0)};
-        EXPECT_EQ(converted, std::optional<std::uint32_t>{517675U});
+        constexpr std::optional<std::uint32_t> converted{
+            FromDouble<std::uint32_t>(TWO_POW_32 - 1.0)};
+        EXPECT_EQ(converted, std::optional<std::uint32_t>{UINT32_HIGHEST});
     }
 
     TEST(IntegerUtilTest, FromDoubleRefusesBoolAndTheCharacterTypesAtCompileTime)

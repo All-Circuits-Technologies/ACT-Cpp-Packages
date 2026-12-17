@@ -7,6 +7,7 @@
 #include <charconv>
 #include <concepts>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <string_view>
 #include <system_error>
@@ -90,8 +91,8 @@ constexpr std::optional<To> CheckedCast(From value) noexcept
 template <UnsignedInteger To>
 std::optional<To> FromHexString(std::string_view hex) noexcept
 {
-    const char *const first{hex.data()};
-    const char *const last{first + hex.size()};
+    const char *const first{std::to_address(hex.begin())};
+    const char *const last{std::to_address(hex.end())};
 
     To value{0};
     const std::from_chars_result result{std::from_chars(first, last, value, HEXADECIMAL_BASE)};
@@ -130,7 +131,8 @@ constexpr std::optional<To> FromDouble(double value) noexcept
     constexpr double LOWEST{static_cast<double>(std::numeric_limits<To>::lowest())};
 
     /* Written so that NaN, for which every comparison is false, is refused as well */
-    if (!(value >= LOWEST && value < ABOVE_LARGEST))
+    const bool isInRange{value >= LOWEST && value < ABOVE_LARGEST};
+    if (!isInRange)
     {
         return std::nullopt;
     }
