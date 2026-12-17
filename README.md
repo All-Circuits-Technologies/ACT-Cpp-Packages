@@ -67,6 +67,7 @@ Common external dependencies:
 
 - libgpiod v2.x (for `act_linux_io`)
 - SQLiteCpp (for `act_db_sqlite` and `act_property_sqlite`)
+- ETL (for `act_logger` when `ACT_TEXT` is `fixed`, and its unit tests)
 - GoogleTest (for the unit tests only, see [Run the Tests](#run-the-tests))
 
 The Debian packages that provide them are listed in the toolchain image's
@@ -89,6 +90,9 @@ make
 - `BUILD_TESTS`: Build the unit tests (default: OFF)
 - `ACT_OS_PORT`: CMake target of the port of `act_os` to use (default: `act_os_std`, for
   Linux), see [its README](lib/act_os/README.md#choosing-the-port)
+- `ACT_TEXT`: how `act_logger` builds a text, `std` (default) or `fixed`, without heap, see
+  [its README](lib/act_logger/README.md#building-a-text)
+- `ACT_LOG_MESSAGE_LENGTH`: characters of a message when `ACT_TEXT` is `fixed` (default: 160)
 
 Example:
 
@@ -103,8 +107,8 @@ The unit tests use [GoogleTest](https://github.com/google/googletest) and are re
 CTest. Each library has its own test executable, built from `tests/<module>_tests/test_*.cpp`.
 
 The `dev` preset of [`CMakePresets.json`](CMakePresets.json) builds the libraries and the tests in
-`build/dev/`. It fetches pinned releases of GoogleTest and of the FreeRTOS kernel through the
-dependency provider of
+`build/dev/`. It fetches pinned releases of GoogleTest, of the FreeRTOS kernel and of ETL through
+the dependency provider of
 [`cmake/dependencies/fetch_provider.cmake`](cmake/dependencies/fetch_provider.cmake), so only the
 dependencies of the libraries themselves need to be installed (see the package dependencies of
 [`.devcontainer/image/Dockerfile`](.devcontainer/image/Dockerfile)):
@@ -116,7 +120,7 @@ ctest --preset dev
 ```
 
 A build configured without the presets (`cmake -DBUILD_TESTS=ON ..`) looks for GoogleTest on the
-system instead, and skips the tests that need the FreeRTOS kernel if it does not find it.
+system instead, and skips the tests that need the FreeRTOS kernel or ETL if it does not find them.
 
 The CI runs the same three commands on every push.
 
