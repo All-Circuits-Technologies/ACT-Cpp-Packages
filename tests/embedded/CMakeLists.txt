@@ -49,3 +49,12 @@ act_add_embedded_image(embedded_base
     act_os
     freertos_kernel
 )
+
+act_add_embedded_image(stream_image
+    SOURCES
+    stream_image.cpp
+    LIBS
+    act_os
+    act_stream
+    freertos_kernel
+)
