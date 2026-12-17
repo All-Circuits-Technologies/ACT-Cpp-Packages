@@ -18,6 +18,9 @@
 # ACT_LOG_MIN_LEVEL is a value of LogsLevel::Enum. Below it, the calls named after a level, as
 # debug(), leave neither code nor text in an optimised binary.
 #
+# act_logger_console, a library of its own, is the output for stdout and stderr. It is only declared
+# where a console exists.
+#
 # Dependencies: act_foundation, act_os, act_text, and etl when ACT_TEXT is fixed
 # -----------------------------------------------------------------------------
 
@@ -143,3 +146,28 @@ install(
     DESTINATION "include"
     FILES_MATCHING PATTERN "*.hpp"
 )
+
+# -----------------------------------------------------------------------------
+# act_logger_console
+# -----------------------------------------------------------------------------
+
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Generic")
+    add_library(act_logger_console STATIC console/console_log_output.cpp)
+
+    target_include_directories(act_logger_console
+        PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/console/include>
+        $<INSTALL_INTERFACE:include>
+    )
+
+    target_compile_features(act_logger_console PUBLIC cxx_std_20)
+
+    target_link_libraries(act_logger_console PUBLIC act_logger)
+
+    install(TARGETS act_logger_console DESTINATION lib)
+    install(
+        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/console/include/"
+        DESTINATION "include"
+        FILES_MATCHING PATTERN "*.hpp"
+    )
+endif()

@@ -23,21 +23,31 @@ act_foundation (`AbsLogger`, `LogsLevel`, `LoggerStream`).
 - **Services:** Abstract logger manager, logger manager implementation
 - **Text:** The text of a message, built with or without heap
 - **Loggers:** `Logger`, `LogManager`, `LogLevelRule`, with the outputs and layouts of the project
+- **Console:** `ConsoleLogOutput`, in the target `act_logger_console`
 
 ## Loggers
 
 `Logger` works on a PC and on a microcontroller. It allocates nothing when `ACT_TEXT` is `fixed`.
 
 ```cpp
-act::logger::DefaultLogLayout layout;
-MyOutput output(layout); // Derives from act::logger::AbsLogOutput
-act::logger::LogManager manager;
-manager.addOutput(output);
+#include "act_logger/console_log_output.hpp"
+#include "act_logger/default_log_layout.hpp"
+#include "act_logger/log_manager.hpp"
+#include "act_logger/logger.hpp"
 
-act::logger::Logger app("app", manager);
-act::logger::Logger motor("motor", app);
+int main()
+{
+    const act::logger::DefaultLogLayout layout;
+    act::logger::ConsoleLogOutput console(layout);
+    act::logger::LogManager manager;
+    manager.addOutput(console);
 
-motor.error("stalled"); // [ERROR] [app/motor] stalled
+    const act::logger::Logger app("app", manager);
+    const act::logger::Logger motor("motor", app);
+
+    app.info("started");                // [INFO] [app] started
+    motor.error("stalled at {} mm", 3); // [ERROR] [app/motor] stalled at 3 mm
+}
 ```
 
 Each object is declared before those that use it, and outlives them. Destroying a logger before its
@@ -99,6 +109,10 @@ A path above 96 characters matches nothing: `setLevel()` returns `false`, and th
 
 An output derives from `AbsLogOutput` and sends whole lines, one at a time. It has a layout and a
 minimum level. A layout derives from `AbsLogLayout` and writes the line: it adds the time, if any.
+
+`ConsoleLogOutput` writes to stdout, and to stderr from `ERR`, or from another level given to its
+constructor. It flushes each line. It is a CMake target of its own, `act_logger_console`, which links
+`act_logger` and does not exist on a microcontroller.
 
 - **They must not log**, nor call code that logs: the thread would block.
 - With `std`, what they throw is dropped, and the line with it. With `fixed`, they must not throw.

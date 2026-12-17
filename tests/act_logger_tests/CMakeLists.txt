@@ -8,6 +8,7 @@ act_add_unit_test(act_logger_tests
     SOURCES
     test_abs_external_logger.cpp
     test_abs_logger_manager.cpp
+    test_console_log_output.cpp
     test_log_levels.cpp
     test_log_manager.cpp
     test_logger.cpp
@@ -22,6 +23,7 @@ act_add_unit_test(act_logger_tests
     test_text_${ACT_TEXT}.cpp
     LIBS
     act_logger
+    act_logger_console
 )
 
 # The same tests with the engine for a microcontroller, when act_logger has the other one
