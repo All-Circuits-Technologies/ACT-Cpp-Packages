@@ -9,8 +9,8 @@
 # act_os_port/, and the body of the methods.
 #
 #   - act_os          : what a library links, leads to the port named by ACT_OS_PORT
-#   - act_os_std      : the port for a PC and Linux, declared when ACT_OS_PORT names it, except
-#                       without an OS
+#   - act_os_std      : the port for Linux, declared when ACT_OS_PORT names it, except without
+#                       an OS
 #   - act_os_freertos : the port for FreeRTOS, declared when the target of its kernel exists
 #
 # Dependencies: None, except freertos_kernel for act_os_freertos
@@ -24,11 +24,11 @@ add_library(act_os INTERFACE)
 target_link_libraries(act_os INTERFACE ${ACT_OS_PORT})
 
 # -----------------------------------------------------------------------------
-# Port for a PC and Linux
+# Port for Linux
 # -----------------------------------------------------------------------------
 
-# The unit tests of this repository run the PC port whatever ACT_OS_PORT is. BUILD_TESTS alone may be
-# the option of a project that only adds this library.
+# The unit tests of this repository run the Linux port whatever ACT_OS_PORT is. BUILD_TESTS alone
+# may be the option of a project that only adds this library.
 set(act_os_std_needed OFF)
 if(ACT_OS_PORT STREQUAL "act_os_std" OR (BUILD_TESTS AND PROJECT_NAME STREQUAL "act_cpp_packages"))
     set(act_os_std_needed ON)

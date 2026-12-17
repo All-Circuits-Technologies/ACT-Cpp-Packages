@@ -87,7 +87,7 @@ make
 
 - `BUILD_DEMOS`: Build demo applications (default: OFF)
 - `BUILD_TESTS`: Build the unit tests (default: OFF)
-- `ACT_OS_PORT`: CMake target of the port of `act_os` to use (default: `act_os_std`, for a PC and
+- `ACT_OS_PORT`: CMake target of the port of `act_os` to use (default: `act_os_std`, for
   Linux), see [its README](lib/act_os/README.md#choosing-the-port)
 
 Example:

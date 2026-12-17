@@ -49,10 +49,10 @@ which can add about 7 KB and the heap functions to the image, or fail to link wi
 
 `ACT_OS_PORT` is the name of the CMake target of the port.
 
-| Port              | OS                           |
-| ----------------- | ---------------------------- |
-| `act_os_std`      | A PC and Linux (the default) |
-| `act_os_freertos` | FreeRTOS                     |
+| Port              | OS                  |
+| ----------------- | ------------------- |
+| `act_os_std`      | Linux (the default) |
+| `act_os_freertos` | FreeRTOS            |
 
 To use another one, set it before adding the library:
 
