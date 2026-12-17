@@ -69,11 +69,31 @@ namespace
         EXPECT_EQ(seen.load(), 1);
     }
 
-    TEST(StateStreamThreadsTest, ConcurrentEmitsLeaveValueOnTheLastDelivered)
+    /** @brief What the callback of concurrent emissions compares */
+    struct Comparison
     {
         StateStream<int> stream{-1};
+
+        /** @brief The last value delivered */
         int last = -1;
-        const auto keepLast = stream.subscribe([&last](const int &value) { last = value; });
+
+        /** @brief The deliveries during which value() was another one */
+        int differencesNb = 0;
+    };
+
+    TEST(StateStreamThreadsTest, ConcurrentEmitsLeaveValueOnTheLastDelivered)
+    {
+        Comparison comparison;
+        auto &stream = comparison.stream;
+        const auto compare = stream.subscribe([&comparison](const int &value) {
+            comparison.last = value;
+            // The other threads have the time to emit, and must wait
+            os::SleepMs(0);
+            if (comparison.stream.value() != value)
+            {
+                ++comparison.differencesNb;
+            }
+        });
 
         {
             std::deque<os::TestThread> emitters;
@@ -88,8 +108,9 @@ namespace
             }
         }
 
-        EXPECT_NE(last, -1);
-        EXPECT_EQ(stream.value(), last);
+        EXPECT_EQ(comparison.differencesNb, 0);
+        EXPECT_NE(comparison.last, -1);
+        EXPECT_EQ(stream.value(), comparison.last);
     }
 
 } // namespace

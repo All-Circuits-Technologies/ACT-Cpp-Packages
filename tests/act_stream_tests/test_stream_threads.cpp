@@ -19,6 +19,7 @@
 #include <deque>
 #include <optional>
 #include <stdexcept>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -118,14 +119,14 @@ namespace
             gate.done.store(true);
         });
         std::atomic<bool> doneWhenSubscribed{false};
-        StreamSubscription<int> late;
 
         {
             const os::TestThread emitter([&stream] { stream.emit(1); });
             ASSERT_TRUE(WaitFor(gate.entered));
 
             const os::TestThread subscriber([&] {
-                late = stream.subscribe([](const int &) {});
+                // Built in place: a move would wait too
+                const StreamSubscription<int> late = stream.subscribe([](const int &) {});
                 doneWhenSubscribed.store(gate.done.load());
             });
             os::SleepMs(HOLD_MS);
@@ -133,6 +134,42 @@ namespace
         }
 
         EXPECT_TRUE(doneWhenSubscribed.load());
+    }
+
+    TEST(StreamThreadsTest, MoveFromAnotherThreadWaitsForTheDelivery)
+    {
+        Stream<int> stream;
+        Gate gate;
+        int callsNb = 0;
+        auto subscription = stream.subscribe([&callsNb](const int &) { ++callsNb; });
+        auto blocking = stream.subscribe([&gate](const int &) {
+            gate.entered.store(true);
+            WaitFor(gate.release);
+            gate.done.store(true);
+        });
+        std::atomic<bool> doneWhenMoved{false};
+        std::optional<StreamSubscription<int>> moved;
+
+        {
+            const os::TestThread emitter([&stream] { stream.emit(1); });
+            ASSERT_TRUE(WaitFor(gate.entered));
+
+            const os::TestThread mover([&] {
+                moved.emplace(std::move(subscription));
+                doneWhenMoved.store(gate.done.load());
+            });
+            os::SleepMs(HOLD_MS);
+            gate.release.store(true);
+        }
+        EXPECT_TRUE(doneWhenMoved.load());
+
+        // The callback goes on through the new subscription
+        blocking.cancel();
+        stream.emit(2);
+        EXPECT_EQ(callsNb, 2);
+        moved.reset();
+        stream.emit(3);
+        EXPECT_EQ(callsNb, 2);
     }
 
     /** @brief A callback that emits again, and whose innermost call cancels its subscription */
@@ -355,7 +392,14 @@ namespace
         }
         stop.store(true);
         threads.clear();
-        SUCCEED();
+
+        // The list is whole, and holds none of their subscriptions
+        const long churnCalls = calls.load();
+        int lastCallsNb = 0;
+        const auto last = stream.subscribe([&lastCallsNb](const int &) { ++lastCallsNb; });
+        stream.emit(1);
+        EXPECT_EQ(lastCallsNb, 1);
+        EXPECT_EQ(calls.load(), churnCalls);
     }
 
 } // namespace
