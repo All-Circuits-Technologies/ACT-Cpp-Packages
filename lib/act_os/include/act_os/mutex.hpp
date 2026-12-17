@@ -12,7 +12,7 @@ namespace act::os
 /**
  * @brief Mutex of the OS the project runs on
  *
- * Its methods have the names of those of std::mutex, so it is used through std::scoped_lock or
+ * Its methods have the names of those of std::mutex, so it is used through std::lock_guard or
  * std::unique_lock rather than by hand. It can be a global, even one used before main.
  *
  * @warning These are mistakes of the caller, which a port may not detect: taking it twice in the

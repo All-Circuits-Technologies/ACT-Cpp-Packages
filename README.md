@@ -129,9 +129,12 @@ cmake --build --preset cortex-m4
 ctest --preset cortex-m4
 ```
 
-It needs the `arm-none-eabi` GCC on the `PATH`, with newlib and libstdc++ (on Debian,
-`gcc-arm-none-eabi`, `libnewlib-arm-none-eabi` and `libstdc++-arm-none-eabi-newlib`), and fetches
-the FreeRTOS kernel.
+It fetches the FreeRTOS kernel, and needs the `arm-none-eabi` GCC on the `PATH`, with newlib and
+libstdc++. The dev container does not have them, for their size. On Debian:
+
+```bash
+sudo apt-get install gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+```
 
 The tests run on the PC: they check that the images of [`tests/embedded/`](tests/embedded/), linked
 as a firmware is, hold no function of the heap. The CI runs these commands on every push too.

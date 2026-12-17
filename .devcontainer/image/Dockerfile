@@ -68,8 +68,7 @@ RUN echo "deb [trusted=yes] http://apt.llvm.org/trixie/ llvm-toolchain-trixie-21
 # =============================================================================
 # Package dependencies
 # =============================================================================
-# What the packages link against, and the toolchain of the Cortex-M4. The only layer a new dependency
-# should touch.
+# What the packages link against. The only layer a new dependency should touch.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     # act_archive
     libarchive-dev \
@@ -77,10 +76,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgpiod-dev \
     # act_db_sqlite
     libsqlitecpp-dev \
-    # The cortex-m4 preset
-    gcc-arm-none-eabi \
-    libnewlib-arm-none-eabi \
-    libstdc++-arm-none-eabi-newlib \
     && rm -rf /var/lib/apt/lists/*
 
 # =============================================================================

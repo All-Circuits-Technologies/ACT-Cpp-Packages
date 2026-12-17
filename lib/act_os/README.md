@@ -13,7 +13,7 @@ its OS and the body of the methods: a method that is missing or different in a p
 
 ## Contents
 
-- **Mutex:** Mutual exclusion between threads, for `std::scoped_lock` and `std::unique_lock`
+- **Mutex:** Mutual exclusion between threads, for `std::lock_guard` and `std::unique_lock`
 
 ## Dependencies
 
@@ -32,10 +32,13 @@ target_link_libraries(your_target PRIVATE act_os)
 
 #include <mutex>
 
-const std::scoped_lock lock(m_mutex); // m_mutex is an act::os::Mutex
+const std::lock_guard lock(m_mutex); // m_mutex is an act::os::Mutex
 ```
 
 A mutex is neither copied nor moved. It can be a global, even one used before `main`.
+
+`std::lock_guard` exists with every toolchain. `std::scoped_lock` does not: since GCC 14, libstdc++
+leaves it out when the toolchain has no threads, like `arm-none-eabi`.
 
 ## Choosing the port
 
@@ -82,9 +85,6 @@ What it guarantees:
   first use.
 - Before the scheduler starts, `lock()` and `unlock()` do nothing and `try_lock()` returns true.
 - A task that holds a mutex is raised to the priority of the highest one that waits for it.
-
-Since GCC 14, the standard library of a toolchain without threads, such as `arm-none-eabi`, has no
-`std::scoped_lock`. Use `std::lock_guard` there.
 
 `act_os_freertos` is not installed by `cmake --install`.
 

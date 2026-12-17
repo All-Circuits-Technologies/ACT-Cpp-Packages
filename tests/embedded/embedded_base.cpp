@@ -35,7 +35,6 @@ StaticTask_t task;
     while (true)
     {
         {
-            // NOLINTNEXTLINE(modernize-use-scoped-lock): not in libstdc++ 14 without threads
             const std::lock_guard lock(mutex);
             counter = counter + 1;
         }
