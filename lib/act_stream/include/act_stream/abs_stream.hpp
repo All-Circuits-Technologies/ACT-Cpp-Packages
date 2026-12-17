@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "act_foundation/pointer_callback.hpp"
 #include "act_os/assert.hpp"
 #include "act_os/recursive_mutex.hpp"
 #include "act_stream/stream_callback.hpp"
@@ -75,7 +76,7 @@ class AbsStream
                       "a stream callback holds one pointer at most, is trivially copyable and "
                       "not mutable: capture this or one pointer, keep the rest in members");
         const Callable callable(std::forward<TCallback>(callback));
-        return StreamSubscription<T>(*this, StoredCallback<T>::Of(callable));
+        return StreamSubscription<T>(*this, foundation::PointerCallback<const T &>::Of(callable));
     }
 
     /* ## Constructors */
@@ -242,7 +243,7 @@ class AbsStream
             frame.next = (node == frame.end) ? nullptr : node->m_next;
             frame.current = node;
             // A copy on this stack: the callback may destroy its subscription
-            const StoredCallback<T> callback = node->m_callback;
+            const foundation::PointerCallback<const T &> callback = node->m_callback;
             callback(value);
             endCall(frame);
             if (latest && (m_sequence != frame.sequence))

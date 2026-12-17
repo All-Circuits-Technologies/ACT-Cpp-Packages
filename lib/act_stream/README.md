@@ -20,6 +20,7 @@ there is no limit to configure.
 
 ## Dependencies
 
+- act_foundation
 - act_os
 
 ## Usage

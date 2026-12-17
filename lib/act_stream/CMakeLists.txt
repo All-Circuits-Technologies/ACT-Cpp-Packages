@@ -8,7 +8,7 @@
 # A component emits values, and others subscribe to them without being known. Headers only, without
 # heap, on Linux and on a microcontroller.
 #
-# Dependencies: act_os
+# Dependencies: act_foundation, act_os
 # -----------------------------------------------------------------------------
 
 add_library(act_stream INTERFACE)
@@ -22,7 +22,11 @@ target_include_directories(act_stream
 # C++20 required
 target_compile_features(act_stream INTERFACE cxx_std_20)
 
-target_link_libraries(act_stream INTERFACE act_os)
+target_link_libraries(act_stream
+    INTERFACE
+    act_foundation
+    act_os
+)
 
 # Install the headers
 install(
