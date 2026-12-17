@@ -86,6 +86,10 @@ extern "C"
     void PauseBeforeWake(void);
 #define traceENTER_xTaskGenericNotify(task, index, value, action, previous) PauseBeforeWake()
 
+/* For the tests that check that nothing is woken */
+extern int schedulerSuspensionsNb;
+#define traceENTER_vTaskSuspendAll() ++schedulerSuspensionsNb
+
 /*
  * Called in the middle of the creation of a mutex. The sleep is longer than a tick: if the creation
  * is not protected, another task always runs here.

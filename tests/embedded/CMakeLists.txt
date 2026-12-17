@@ -42,6 +42,15 @@ endfunction()
 # Images
 # -----------------------------------------------------------------------------
 
+act_add_embedded_image(ao_image
+    SOURCES
+    ao_image.cpp
+    LIBS
+    act_ao
+    act_os
+    freertos_kernel
+)
+
 act_add_embedded_image(embedded_base
     SOURCES
     embedded_base.cpp

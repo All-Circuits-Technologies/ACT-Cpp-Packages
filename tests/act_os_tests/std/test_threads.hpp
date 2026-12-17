@@ -42,9 +42,9 @@ class TestThread
 /**
  * @brief Get the config of a thread
  *
- * The argument is for the ports where each thread that runs needs its own stack.
+ * The arguments are for the ports where a thread has a priority, and needs its own stack.
  */
-inline ThreadConfig TestConfig(std::size_t /*stack*/ = 0)
+inline ThreadConfig TestConfig(std::size_t /*stack*/ = 0, bool /*isUrgent*/ = false)
 {
     return {.name = "test"};
 }
@@ -58,6 +58,13 @@ inline void SleepMs(int durationMs)
         return;
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(durationMs));
+}
+
+/** @brief Run a body in an interrupt where the port has them: not here */
+template <typename TBody>
+void RunInInterrupt(const TBody &body)
+{
+    body();
 }
 
 /**
