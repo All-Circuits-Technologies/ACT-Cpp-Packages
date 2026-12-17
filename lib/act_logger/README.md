@@ -4,23 +4,17 @@
 
 # act_logger
 
-Logging infrastructure library providing logger managers, external loggers, console output, and
-helper utilities for consistent logging across modules. It implements the logger interface of
-act_foundation (`AbsLogger`, `LogsLevel`, `LoggerStream`).
+The logger of the ACT C++ modules: loggers that form a tree, whose lines go to the outputs of the
+project, on a PC as on a microcontroller.
 
 ## Dependencies
 
 - act_foundation
 - act_os
-- act_text, except on a microcontroller
 - [ETL](https://www.etlcpp.com/) 20.49, only when `ACT_TEXT` is `fixed`
 
 ## Features
 
-- **Constants:** Logging level constants
-- **Helpers:** Logger helper, multi-external logger, sub-logger helper
-- **Printers:** Abstract external logger interface, standard console logger
-- **Services:** Abstract logger manager, logger manager implementation
 - **Text:** The text of a message, built with or without heap
 - **Loggers:** `Logger`, `LogManager`, `LogLevelRule`, with the outputs and layouts of the project
 - **Console:** `ConsoleLogOutput`, in the target `act_logger_console`
@@ -287,8 +281,7 @@ cmake --build build
   [README of act_os](../act_os/README.md#freertos).
 - **`assert()`:** the one of newlib links `printf` and the heap. Define `NDEBUG`, as `MinSizeRel`
   does, or give your own `__assert_func()`.
-- **Contents:** without an OS, the library holds neither the console nor the older helpers, printers
-  and services, and `ACT_TEXT` is `fixed`.
+- **Contents:** without an OS, the library holds no console, and `ACT_TEXT` is `fixed`.
 
 ## Building a text
 
@@ -355,3 +348,49 @@ stops the program on these:
 
 On a microcontroller, the `assert()` of newlib also links `printf` and the heap, unless the project
 gives its own `__assert_func()`.
+
+## Moving from the previous classes
+
+`Logger` and `LogManager` replace `AbsLogger`, `LoggerHelper`, `LoggerManager` and the external
+loggers:
+
+| Before                                        | Now                                                       |
+| --------------------------------------------- | --------------------------------------------------------- |
+| `info(text)`, `infoStream() << x`             | The same                                                  |
+| `const AbsLogger &` in a signature            | `const Logger &`, by search and replace                   |
+| `class AbsLogger;`, `class LoggerHelper;`     | `class Logger;`, in `act::logger`                         |
+| `std::shared_ptr<LoggerHelper>`               | `Logger`, or `std::shared_ptr<Logger>` to keep the `->`   |
+| `parent.createSubLogger("x")`                 | `Logger("x", parent)`, or `std::make_shared<Logger>(...)` |
+| `LoggerManager` and its console               | A `LogManager`, an output, a layout and a root `Logger`   |
+| `setCslMinLogLevel()`, the level of a console | `setLevel()` on the root, `INFO` by default as before     |
+| A level by category name, wherever it is      | A level by full path, see [Levels](#levels)               |
+| A class that overrides a logger, in tests     | An output that records the lines                          |
+| `#include` of `abs_logger.hpp`                | `act_logger/logger.hpp`, and link `act_logger`            |
+
+A root without name leaves the paths as they were:
+
+```cpp
+// Before
+act::logger::LoggerManager loggerManager;
+loggerManager.init();
+const auto motor = loggerManager.createSubLogger("motor");
+
+// Now
+const act::logger::DefaultLogLayout layout;
+act::logger::ConsoleLogOutput console(layout);
+act::logger::LogManager manager;
+manager.addOutput(console);
+const act::logger::Logger root("", manager);
+const act::logger::Logger motor("motor", root);
+```
+
+What changes without an error from the compiler:
+
+- A `bool` prints `true` or `false` in a stream, no longer `1` or `0`.
+- An 8-bit integer prints as a number in a stream, no longer as a raw character.
+- A logger refers to its parent, and must not outlive it.
+- A name is cut at 32 characters, and a path at 96.
+- The level of a child replaces the one of its parent, even to write more. Before, a line also had
+  to pass the level of the console.
+
+The values of `LogsLevel` are the same.

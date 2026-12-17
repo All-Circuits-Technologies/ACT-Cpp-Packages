@@ -12,7 +12,7 @@
 #   - foundation : Base classes and design patterns (no dependencies)
 #   - num        : Numeric utilities for float, double and integer values (no dependencies)
 #   - os         : Services of the operating system, with a port per OS (no dependencies)
-#   - logger     : Logging infrastructure and services
+#   - logger     : Tree of loggers, and the outputs of their lines
 #   - threading  : Threading utilities and synchronization
 #   - text       : String and text processing utilities
 #   - files      : File system operations and utilities

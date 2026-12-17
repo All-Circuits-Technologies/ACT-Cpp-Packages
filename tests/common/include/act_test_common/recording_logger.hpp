@@ -9,8 +9,6 @@
 
 #pragma once
 
-#include "act_foundation/logger/abs_logger.hpp"
-#include "act_foundation/logger/logger_stream.hpp"
 #include "act_foundation/logger/logs_level.hpp"
 #include "act_logger/abs_log_layout.hpp"
 #include "act_logger/abs_log_output.hpp"
@@ -20,7 +18,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -32,7 +29,7 @@ namespace act::tests
  * @brief Root logger at the level TRACE, recording its messages and those of its children instead
  * of printing them
  */
-class RecordingLogger : public act::foundation::AbsLogger
+class RecordingLogger
 {
   public:
     /** @brief One recorded message */
@@ -55,100 +52,6 @@ class RecordingLogger : public act::foundation::AbsLogger
         return m_root;
     }
 
-    operator const act::logger::Logger &() const override
-    {
-        return m_root;
-    }
-
-    void log(act::foundation::LogsLevel::Enum level, const std::string &message) const override
-    {
-        m_root.log(level, message);
-    }
-
-    [[nodiscard]] act::foundation::LoggerStream logStream(
-        act::foundation::LogsLevel::Enum level) const override
-    {
-        return act::foundation::LoggerStream(level, *this);
-    }
-
-    void trace(const std::string &message) const override
-    {
-        log(act::foundation::LogsLevel::TRACE, message);
-    }
-
-    [[nodiscard]] act::foundation::LoggerStream traceStream() const override
-    {
-        return logStream(act::foundation::LogsLevel::TRACE);
-    }
-
-    void debug(const std::string &message) const override
-    {
-        log(act::foundation::LogsLevel::DEBG, message);
-    }
-
-    [[nodiscard]] act::foundation::LoggerStream debugStream() const override
-    {
-        return logStream(act::foundation::LogsLevel::DEBG);
-    }
-
-    void info(const std::string &message) const override
-    {
-        log(act::foundation::LogsLevel::INFO, message);
-    }
-
-    [[nodiscard]] act::foundation::LoggerStream infoStream() const override
-    {
-        return logStream(act::foundation::LogsLevel::INFO);
-    }
-
-    void warning(const std::string &message) const override
-    {
-        log(act::foundation::LogsLevel::WARNING, message);
-    }
-
-    [[nodiscard]] act::foundation::LoggerStream warningStream() const override
-    {
-        return logStream(act::foundation::LogsLevel::WARNING);
-    }
-
-    void error(const std::string &message) const override
-    {
-        log(act::foundation::LogsLevel::ERR, message);
-    }
-
-    [[nodiscard]] act::foundation::LoggerStream errorStream() const override
-    {
-        return logStream(act::foundation::LogsLevel::ERR);
-    }
-
-    void fatal(const std::string &message) const override
-    {
-        log(act::foundation::LogsLevel::FATAL, message);
-    }
-
-    [[nodiscard]] act::foundation::LoggerStream fatalStream() const override
-    {
-        return logStream(act::foundation::LogsLevel::FATAL);
-    }
-
-    [[nodiscard]] bool wouldBeLogged(act::foundation::LogsLevel::Enum /*level*/) const override
-    {
-        return true;
-    }
-
-    [[nodiscard]] std::shared_ptr<act::foundation::AbsLogger> createAbsSubLogger(
-        const std::string & /*category*/, act::foundation::LogsLevel::Enum /*minLevel*/) override
-    {
-        return std::make_shared<RecordingLogger>();
-    }
-
-    [[nodiscard]] std::shared_ptr<act::foundation::AbsLogger> createAbsSubLogger(
-        act::foundation::LogsLevel::Enum /*minLevel*/) override
-    {
-        return std::make_shared<RecordingLogger>();
-    }
-
-  public:
     /** @brief Get every message recorded so far, oldest first */
     [[nodiscard]] const std::vector<Entry> &getEntries() const
     {
