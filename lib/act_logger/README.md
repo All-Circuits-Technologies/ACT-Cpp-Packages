@@ -46,6 +46,40 @@ children is an `assert()`. On a microcontroller, the one of newlib links `printf
 
 A name holds 32 characters and a path 96: what does not fit is cut.
 
+### Writing a line
+
+Three ways, for each of the levels `trace`, `debug`, `info`, `warning`, `error` and `fatal`. The last
+one does not stop the program.
+
+```cpp
+logger.info(text);                      // A text, where a brace is an ordinary character
+logger.info("v {} {}", speed, unit);    // A format, checked when it is compiled
+logger.infoStream() << "v " << speed;   // A stream, written at the end of the statement
+
+auto stream = logger.infoStream();      // Or at the end of the scope of a variable
+stream << "v ";
+stream << speed;
+```
+
+`log(level, ...)` and `logStream(level)` do the same with a level known at run time.
+
+- When the level is off, the arguments are evaluated, but not formatted.
+- A stream checks its level once, when it is created. An empty one writes nothing.
+- A line never throws. If the `operator<<` of a value does, the line keeps what came before.
+- With `std`, `getStream()` gives the `std::ostringstream` of a stream.
+
+### Minimum level of the build
+
+The CMake option `ACT_LOG_MIN_LEVEL` is `TRACE` (default), `DEBG`, `INFO`, `WARNING`, `ERR`, `FATAL`
+or `NONE`. Below it, the calls named after a level leave neither code nor text in a binary built with
+`-Os` or `-O2`. They are still checked by the compiler.
+
+- It is the same for the whole program: set it with CMake, not in a source file.
+- It does not apply to `log(level, ...)` and `logStream(level)`.
+- `wouldBeLogged(level)` tells what `info()` and the like do: it is `false` below the minimum, where
+  `log(level, ...)` may still write.
+- Below it, `debugStream()` returns another class than `LoggerStream`: keep a stream with `auto`.
+
 ### Levels
 
 A root starts at `INFO`. A child follows its parent until it has its own level, from one of these:

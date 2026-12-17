@@ -93,6 +93,8 @@ make
 - `ACT_TEXT`: how `act_logger` builds a text, `std` (default) or `fixed`, without heap, see
   [its README](lib/act_logger/README.md#building-a-text)
 - `ACT_LOG_MESSAGE_LENGTH`: characters of a message when `ACT_TEXT` is `fixed` (default: 160)
+- `ACT_LOG_MIN_LEVEL`: the lowest level of `act_logger` kept in the binary (default: `TRACE`), see
+  [its README](lib/act_logger/README.md#minimum-level-of-the-build)
 
 Example:
 

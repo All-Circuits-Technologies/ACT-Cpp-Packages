@@ -6,15 +6,24 @@
 
 #include "act_foundation/logger/logs_level.hpp"
 #include "act_foundation/text/string.hpp"
+#include "act_logger/logger_stream.hpp"
 #include "act_logger/text.hpp"
 
 #include <atomic>
 #include <string_view>
+#include <type_traits>
 
 namespace act::logger
 {
 
 class LogManager;
+
+/** @brief Below this level, the calls of Logger named after a level are left out of the binary */
+inline constexpr foundation::LogsLevel::Enum MIN_LEVEL = foundation::LogsLevel::ACT_LOG_MIN_LEVEL;
+
+/** @brief What the stream of a level is: one that logs, unless the level is below MIN_LEVEL */
+template <foundation::LogsLevel::Enum LEVEL>
+using StreamOfLevel = std::conditional_t<(LEVEL >= MIN_LEVEL), LoggerStream, NullLoggerStream>;
 
 /**
  * @brief Writes the lines of a part of the program, under its name and those of its parents
@@ -53,12 +62,18 @@ class Logger
     void setLevel(foundation::LogsLevel::Enum level);
 
     /**
-     * @brief Tell if a line would be written, by at least one output
+     * @brief Tell if a line would be written by the calls named after its level, as info()
+     * @note log() and logStream() may still write a line below MIN_LEVEL, for which this is false.
      * @param level The level of the line
-     * @return False for NONE
+     * @return False below MIN_LEVEL, for NONE, and when no output writes this level
      */
-    [[nodiscard]] bool wouldBeLogged(foundation::LogsLevel::Enum level) const;
+    [[nodiscard]] ACT_LOG_ALWAYS_INLINE bool wouldBeLogged(foundation::LogsLevel::Enum level) const
+    {
+        return IsKept(level) && isOn(level);
+    }
 
+    /* ## With a level known at run time: MIN_LEVEL does not apply */
+  public:
     /**
      * @brief Write a line
      * @param level Its level; nothing is written for NONE
@@ -66,47 +81,227 @@ class Logger
      */
     void log(foundation::LogsLevel::Enum level, std::string_view message) const;
 
-    /** @brief Write a line at the level TRACE */
-    void trace(std::string_view message) const
+    /**
+     * @brief Write a line from a format, as `log(level, "v {}", value)`
+     * @param level Its level; nothing is written for NONE
+     * @param format The format, checked at compile time
+     * @param first The first argument: a text without argument is not a format
+     * @param rest The other arguments
+     */
+    template <typename TFirst, typename... TRest>
+    void log(foundation::LogsLevel::Enum level,
+             const Format<TFirst, TRest...> &format,
+             const TFirst &first,
+             const TRest &...rest) const
     {
-        log(foundation::LogsLevel::TRACE, message);
+        if (!isOn(level))
+        {
+            return;
+        }
+        MessageText message;
+        message.format(format, first, rest...);
+        write(level, message);
+    }
+
+    /**
+     * @brief Write a line with `<<`
+     * @param level Its level; nothing is written for NONE
+     * @return The stream, which writes the line when it is destroyed
+     */
+    [[nodiscard]] LoggerStream logStream(foundation::LogsLevel::Enum level) const
+    {
+        return {*this, level};
+    }
+
+    /* ## One set per level: a text, a format, a stream */
+  public:
+    /** @brief Write a line at the level TRACE */
+    ACT_LOG_ALWAYS_INLINE void trace(std::string_view message) const
+    {
+        if (IsKept(foundation::LogsLevel::TRACE))
+        {
+            log(foundation::LogsLevel::TRACE, message);
+        }
+    }
+
+    /** @brief Write a line at the level TRACE from a format, see log() */
+    template <typename TFirst, typename... TRest>
+    ACT_LOG_ALWAYS_INLINE void trace(const Format<TFirst, TRest...> &format,
+                                     const TFirst &first,
+                                     const TRest &...rest) const
+    {
+        if (IsKept(foundation::LogsLevel::TRACE))
+        {
+            log(foundation::LogsLevel::TRACE, format, first, rest...);
+        }
+    }
+
+    /** @brief Write a line at the level TRACE with `<<`, see logStream() */
+    [[nodiscard]] ACT_LOG_ALWAYS_INLINE StreamOfLevel<foundation::LogsLevel::TRACE> traceStream()
+        const
+    {
+        return {*this, foundation::LogsLevel::TRACE};
     }
 
     /** @brief Write a line at the level DEBG */
-    void debug(std::string_view message) const
+    ACT_LOG_ALWAYS_INLINE void debug(std::string_view message) const
     {
-        log(foundation::LogsLevel::DEBG, message);
+        if (IsKept(foundation::LogsLevel::DEBG))
+        {
+            log(foundation::LogsLevel::DEBG, message);
+        }
+    }
+
+    /** @brief Write a line at the level DEBG from a format, see log() */
+    template <typename TFirst, typename... TRest>
+    ACT_LOG_ALWAYS_INLINE void debug(const Format<TFirst, TRest...> &format,
+                                     const TFirst &first,
+                                     const TRest &...rest) const
+    {
+        if (IsKept(foundation::LogsLevel::DEBG))
+        {
+            log(foundation::LogsLevel::DEBG, format, first, rest...);
+        }
+    }
+
+    /** @brief Write a line at the level DEBG with `<<`, see logStream() */
+    [[nodiscard]] ACT_LOG_ALWAYS_INLINE StreamOfLevel<foundation::LogsLevel::DEBG> debugStream()
+        const
+    {
+        return {*this, foundation::LogsLevel::DEBG};
     }
 
     /** @brief Write a line at the level INFO */
-    void info(std::string_view message) const
+    ACT_LOG_ALWAYS_INLINE void info(std::string_view message) const
     {
-        log(foundation::LogsLevel::INFO, message);
+        if (IsKept(foundation::LogsLevel::INFO))
+        {
+            log(foundation::LogsLevel::INFO, message);
+        }
+    }
+
+    /** @brief Write a line at the level INFO from a format, see log() */
+    template <typename TFirst, typename... TRest>
+    ACT_LOG_ALWAYS_INLINE void info(const Format<TFirst, TRest...> &format,
+                                    const TFirst &first,
+                                    const TRest &...rest) const
+    {
+        if (IsKept(foundation::LogsLevel::INFO))
+        {
+            log(foundation::LogsLevel::INFO, format, first, rest...);
+        }
+    }
+
+    /** @brief Write a line at the level INFO with `<<`, see logStream() */
+    [[nodiscard]] ACT_LOG_ALWAYS_INLINE StreamOfLevel<foundation::LogsLevel::INFO> infoStream()
+        const
+    {
+        return {*this, foundation::LogsLevel::INFO};
     }
 
     /** @brief Write a line at the level WARNING */
-    void warning(std::string_view message) const
+    ACT_LOG_ALWAYS_INLINE void warning(std::string_view message) const
     {
-        log(foundation::LogsLevel::WARNING, message);
+        if (IsKept(foundation::LogsLevel::WARNING))
+        {
+            log(foundation::LogsLevel::WARNING, message);
+        }
+    }
+
+    /** @brief Write a line at the level WARNING from a format, see log() */
+    template <typename TFirst, typename... TRest>
+    ACT_LOG_ALWAYS_INLINE void warning(const Format<TFirst, TRest...> &format,
+                                       const TFirst &first,
+                                       const TRest &...rest) const
+    {
+        if (IsKept(foundation::LogsLevel::WARNING))
+        {
+            log(foundation::LogsLevel::WARNING, format, first, rest...);
+        }
+    }
+
+    /** @brief Write a line at the level WARNING with `<<`, see logStream() */
+    [[nodiscard]] ACT_LOG_ALWAYS_INLINE StreamOfLevel<foundation::LogsLevel::WARNING>
+    warningStream() const
+    {
+        return {*this, foundation::LogsLevel::WARNING};
     }
 
     /** @brief Write a line at the level ERR */
-    void error(std::string_view message) const
+    ACT_LOG_ALWAYS_INLINE void error(std::string_view message) const
     {
-        log(foundation::LogsLevel::ERR, message);
+        if (IsKept(foundation::LogsLevel::ERR))
+        {
+            log(foundation::LogsLevel::ERR, message);
+        }
+    }
+
+    /** @brief Write a line at the level ERR from a format, see log() */
+    template <typename TFirst, typename... TRest>
+    ACT_LOG_ALWAYS_INLINE void error(const Format<TFirst, TRest...> &format,
+                                     const TFirst &first,
+                                     const TRest &...rest) const
+    {
+        if (IsKept(foundation::LogsLevel::ERR))
+        {
+            log(foundation::LogsLevel::ERR, format, first, rest...);
+        }
+    }
+
+    /** @brief Write a line at the level ERR with `<<`, see logStream() */
+    [[nodiscard]] ACT_LOG_ALWAYS_INLINE StreamOfLevel<foundation::LogsLevel::ERR> errorStream()
+        const
+    {
+        return {*this, foundation::LogsLevel::ERR};
     }
 
     /** @brief Write a line at the level FATAL; the program goes on */
-    void fatal(std::string_view message) const
+    ACT_LOG_ALWAYS_INLINE void fatal(std::string_view message) const
     {
-        log(foundation::LogsLevel::FATAL, message);
+        if (IsKept(foundation::LogsLevel::FATAL))
+        {
+            log(foundation::LogsLevel::FATAL, message);
+        }
+    }
+
+    /** @brief Write a line at the level FATAL from a format, see log(); the program goes on */
+    template <typename TFirst, typename... TRest>
+    ACT_LOG_ALWAYS_INLINE void fatal(const Format<TFirst, TRest...> &format,
+                                     const TFirst &first,
+                                     const TRest &...rest) const
+    {
+        if (IsKept(foundation::LogsLevel::FATAL))
+        {
+            log(foundation::LogsLevel::FATAL, format, first, rest...);
+        }
+    }
+
+    /** @brief Write a line at the level FATAL with `<<`, see logStream(); the program goes on */
+    [[nodiscard]] ACT_LOG_ALWAYS_INLINE StreamOfLevel<foundation::LogsLevel::FATAL> fatalStream()
+        const
+    {
+        return {*this, foundation::LogsLevel::FATAL};
     }
 
   private:
     friend class LogManager;
+    friend class LoggerStream;
 
     /** @brief The path of a logger */
     using Path = foundation::String<PATH_LENGTH>;
+
+    /**
+     * @brief Tell if the calls of a level are in the binary
+     *
+     * An ordinary `if` on it still compiles what it leaves out, so that a mistake there is found.
+     */
+    [[nodiscard]] static constexpr bool IsKept(foundation::LogsLevel::Enum level)
+    {
+        return level >= MIN_LEVEL;
+    }
+
+    /** @brief Tell if at least one output writes a level now, whatever MIN_LEVEL is */
+    [[nodiscard]] bool isOn(foundation::LogsLevel::Enum level) const;
 
     /** @brief Build the path: the names from the root, joined by `/` */
     [[nodiscard]] Path path() const;

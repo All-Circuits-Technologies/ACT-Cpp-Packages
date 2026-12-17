@@ -17,9 +17,13 @@
 #include "act_logger/text.hpp"
 #include "recording_log_output.hpp"
 
+#include <iomanip>
+#include <ios>
+#include <ostream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -29,8 +33,38 @@ namespace act::logger
 namespace
 {
 
+    using foundation::LogsLevel;
     using testing::ElementsAre;
     using testing::IsEmpty;
+
+    struct Throwing
+    {
+    };
+
+    std::ostream &operator<<(std::ostream &stream, const Throwing & /*value*/)
+    {
+        stream << "a";
+        throw std::runtime_error("operator<<");
+    }
+
+    std::ostream &writeDash(std::ostream &stream)
+    {
+        return stream << '-';
+    }
+
+    enum class Color
+    {
+        RED
+    };
+
+    template <typename TStream, typename T>
+    concept CanStream = requires(TStream &stream, const T &value) { stream << value; };
+
+    // A stream takes the same types when its level is below the minimum of the build
+    using OnStream = decltype(std::declval<const Logger &>().infoStream());
+    using OffStream = decltype(std::declval<const Logger &>().debugStream());
+    static_assert(CanStream<OnStream, Throwing> && CanStream<OffStream, Throwing>);
+    static_assert(!CanStream<OnStream, Color> && !CanStream<OffStream, Color>);
 
     class ThrowingLayout final : public AbsLogLayout
     {
@@ -86,6 +120,65 @@ namespace
         Logger("app", manager).info(message);
 
         EXPECT_THAT(output.lines(), ElementsAre("[INFO] [app] " + message));
+    }
+
+    TEST(LoggerStdTest, SurvivesATypeThatThrows)
+    {
+        const DefaultLogLayout layout;
+        RecordingLogOutput output(layout);
+        LogManager manager;
+        manager.addOutput(output);
+        const Logger root("app", manager);
+
+        EXPECT_NO_THROW(root.infoStream() << "v " << Throwing{} << "b");
+        EXPECT_NO_THROW(root.infoStream() << "next");
+
+        EXPECT_THAT(output.lines(), ElementsAre("[INFO] [app] v ab", "[INFO] [app] next"));
+    }
+
+    TEST(LoggerStdTest, TakesTheManipulatorsAndTheStream)
+    {
+        const DefaultLogLayout layout;
+        RecordingLogOutput output(layout);
+        LogManager manager;
+        manager.addOutput(output);
+        const Logger root("app", manager);
+
+        constexpr int byte = 255;
+        // NOLINTNEXTLINE(performance-avoid-endl): a project may write it
+        root.infoStream() << std::hex << byte << writeDash << std::setw(3) << 1 << std::endl;
+        root.infoStream().getStream() << "a" << 1;
+        {
+            auto stream = root.infoStream();
+            stream << "b";
+            stream.getStream() << "c";
+            stream << "d";
+        }
+
+        EXPECT_THAT(output.lines(),
+                    ElementsAre("[INFO] [app] ff-  1\n", "[INFO] [app] a1", "[INFO] [app] bcd"));
+    }
+
+    TEST(LoggerStdTest, LetsAStreamThatIsOffBeUsed)
+    {
+        const DefaultLogLayout layout;
+        RecordingLogOutput output(layout);
+        LogManager manager;
+        manager.addOutput(output);
+        const Logger root("app", manager);
+
+        root.debugStream().getStream() << "x";
+        root.logStream(LogsLevel::DEBG).getStream() << "x";
+        {
+            auto stream = root.debugStream();
+            // NOLINTNEXTLINE(performance-avoid-endl): a project may write it
+            stream << std::hex << Throwing{} << writeDash << std::endl;
+            stream.getStream() << "x";
+            stream << "y";
+            EXPECT_EQ(stream.getStream().view(), "x");
+        }
+
+        EXPECT_THAT(output.lines(), IsEmpty());
     }
 
 } // namespace

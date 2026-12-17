@@ -15,6 +15,9 @@
 #
 # Each engine is a folder of text/, with headers of the same names.
 #
+# ACT_LOG_MIN_LEVEL is a value of LogsLevel::Enum. Below it, the calls named after a level, as
+# debug(), leave neither code nor text in an optimised binary.
+#
 # Dependencies: act_foundation, act_os, act_text, and etl when ACT_TEXT is fixed
 # -----------------------------------------------------------------------------
 
@@ -23,34 +26,28 @@ cmake_policy(SET CMP0126 NEW)
 set(ACT_TEXT std CACHE STRING "How act_logger builds a text: std or fixed")
 set_property(CACHE ACT_TEXT PROPERTY STRINGS std fixed)
 set(ACT_LOG_MESSAGE_LENGTH 160 CACHE STRING "Characters of a message when ACT_TEXT is fixed")
+set(ACT_LOG_MIN_LEVEL TRACE CACHE STRING "The lowest level of act_logger kept in the binary")
+set_property(CACHE ACT_LOG_MIN_LEVEL PROPERTY STRINGS TRACE DEBG INFO WARNING ERR FATAL NONE)
 
 if(NOT ACT_TEXT MATCHES "^(std|fixed)$")
     message(FATAL_ERROR "act_logger: ACT_TEXT is '${ACT_TEXT}', it must be std or fixed")
 endif()
+if(NOT ACT_LOG_MIN_LEVEL MATCHES "^(TRACE|DEBG|INFO|WARNING|ERR|FATAL|NONE)$")
+    message(FATAL_ERROR "act_logger: ACT_LOG_MIN_LEVEL is '${ACT_LOG_MIN_LEVEL}', it must be "
+        "TRACE, DEBG, INFO, WARNING, ERR, FATAL or NONE")
+endif()
 
 # -----------------------------------------------------------------------------
-# Helper: declare the library with a text engine.
+# Helper: declare the library with a text engine and a minimum level.
 #
-#   act_logger_add_library(<name> <engine>)
+#   act_logger_add_library(<name> <engine> <min level>)
 # -----------------------------------------------------------------------------
-function(act_logger_add_library library_name engine)
+function(act_logger_add_library library_name engine min_level)
     add_library(${library_name} STATIC
         src/default_log_layout.cpp
         src/log_manager.cpp
         src/logger.cpp
-
-        # Helpers
-        src/helpers/logger_helper.cpp
-        src/helpers/multi_external_logger.cpp
-        src/helpers/sub_logger_helper.cpp
-
-        # Printers
-        src/printers/abs_external_logger.cpp
-        src/printers/std_console_logger.cpp
-
-        # Services
-        src/services/abs_logger_manager.cpp
-        src/services/logger_manager.cpp
+        src/logger_stream.cpp
     )
 
     # Public headers are exposed via include/<module_name>/
@@ -64,6 +61,7 @@ function(act_logger_add_library library_name engine)
     target_compile_definitions(${library_name}
         PUBLIC
         ACT_LOG_MESSAGE_LENGTH=${ACT_LOG_MESSAGE_LENGTH}
+        ACT_LOG_MIN_LEVEL=${min_level}
     )
 
     # C++20 required
@@ -74,7 +72,6 @@ function(act_logger_add_library library_name engine)
         PUBLIC
         act_foundation
         act_os
-        act_text
     )
 
     if(engine STREQUAL "fixed")
@@ -83,15 +80,14 @@ function(act_logger_add_library library_name engine)
     endif()
 endfunction()
 
-# The unit tests of this repository run both engines. PROJECT_IS_TOP_LEVEL alone is also true in a
-# project that only adds this library.
-set(act_logger_fixed_needed OFF)
-if(ACT_TEXT STREQUAL "std" AND BUILD_TESTS
-    AND PROJECT_IS_TOP_LEVEL AND PROJECT_NAME STREQUAL "act_cpp_packages")
-    set(act_logger_fixed_needed ON)
+# The unit tests of this repository run both engines, and a minimum level. PROJECT_IS_TOP_LEVEL alone
+# is also true in a project that only adds this library.
+set(act_logger_is_tested OFF)
+if(BUILD_TESTS AND PROJECT_IS_TOP_LEVEL AND PROJECT_NAME STREQUAL "act_cpp_packages")
+    set(act_logger_is_tested ON)
 endif()
 
-if(NOT TARGET etl::etl AND (ACT_TEXT STREQUAL "fixed" OR act_logger_fixed_needed))
+if(NOT TARGET etl::etl AND (ACT_TEXT STREQUAL "fixed" OR act_logger_is_tested))
     if(ACT_TEXT STREQUAL "fixed")
         find_package(etl 20.49 REQUIRED)
     else()
@@ -106,12 +102,35 @@ if(NOT TARGET etl::etl AND (ACT_TEXT STREQUAL "fixed" OR act_logger_fixed_needed
     endif()
 endif()
 
-act_logger_add_library(act_logger ${ACT_TEXT})
-if(act_logger_fixed_needed)
-    if(TARGET etl::etl)
-        act_logger_add_library(act_logger_fixed fixed)
-    else()
-        message(STATUS "etl not found: the tests of act_logger with ACT_TEXT=fixed are skipped")
+act_logger_add_library(act_logger ${ACT_TEXT} ${ACT_LOG_MIN_LEVEL})
+# Not in the libraries of the tests below: act_text links act_logger, so they would have both
+target_sources(act_logger
+    PRIVATE
+    # Helpers
+    src/helpers/logger_helper.cpp
+    src/helpers/multi_external_logger.cpp
+    src/helpers/sub_logger_helper.cpp
+
+    # Printers
+    src/printers/abs_external_logger.cpp
+    src/printers/std_console_logger.cpp
+
+    # Services
+    src/services/abs_logger_manager.cpp
+    src/services/logger_manager.cpp
+)
+target_link_libraries(act_logger PUBLIC act_text)
+
+if(act_logger_is_tested)
+    act_logger_add_library(act_logger_${ACT_TEXT}_min_info ${ACT_TEXT} INFO)
+    if(ACT_TEXT STREQUAL "std")
+        if(TARGET etl::etl)
+            act_logger_add_library(act_logger_fixed fixed TRACE)
+            act_logger_add_library(act_logger_fixed_min_info fixed INFO)
+        else()
+            message(STATUS
+                "etl not found: the tests of act_logger with ACT_TEXT=fixed are skipped")
+        endif()
     endif()
 endif()
 

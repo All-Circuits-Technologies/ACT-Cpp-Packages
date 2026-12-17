@@ -42,7 +42,7 @@ void Logger::setLevel(foundation::LogsLevel::Enum level)
     m_level.store(level, std::memory_order_relaxed);
 }
 
-bool Logger::wouldBeLogged(foundation::LogsLevel::Enum level) const
+bool Logger::isOn(foundation::LogsLevel::Enum level) const
 {
     const Logger *logger = this;
     int minLevel = logger->m_level.load(std::memory_order_relaxed);
@@ -56,7 +56,7 @@ bool Logger::wouldBeLogged(foundation::LogsLevel::Enum level) const
 
 void Logger::log(foundation::LogsLevel::Enum level, std::string_view message) const
 {
-    if (!wouldBeLogged(level))
+    if (!isOn(level))
     {
         return;
     }
