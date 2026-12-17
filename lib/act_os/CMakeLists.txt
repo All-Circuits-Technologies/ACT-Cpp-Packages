@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: 2026 Dorian Benech <dorian.benech@allcircuits.com>
+#
+# SPDX-License-Identifier: LicenseRef-ALLCircuits-ACT-1.1
+
+# -----------------------------------------------------------------------------
+# act_os - Services of the operating system
+# -----------------------------------------------------------------------------
+# Each class is declared once, in include/. A port is a target that gives the native types, in
+# act_os_port/, and the body of the methods.
+#
+#   - act_os     : what a library links, leads to the port named by ACT_OS_PORT
+#   - act_os_std : the port for a PC and Linux
+#
+# Dependencies: None
+# -----------------------------------------------------------------------------
+
+set(ACT_OS_PORT act_os_std CACHE STRING "Target of the act_os port to use")
+
+add_library(act_os INTERFACE)
+target_link_libraries(act_os INTERFACE ${ACT_OS_PORT})
+
+# -----------------------------------------------------------------------------
+# Port for a PC and Linux
+# -----------------------------------------------------------------------------
+
+add_library(act_os_std STATIC
+    std/mutex.cpp
+)
+
+target_include_directories(act_os_std
+    PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/std>
+    $<INSTALL_INTERFACE:include>
+)
+
+# C++20 required
+target_compile_features(act_os_std PUBLIC cxx_std_20)
+
+find_package(Threads REQUIRED)
+target_link_libraries(act_os_std
+    PUBLIC
+    Threads::Threads
+)
+
+# -----------------------------------------------------------------------------
+# Check of the port
+# -----------------------------------------------------------------------------
+# An unknown name would be taken for a system library, and only fail at link time. The check runs at
+# the end of the configuration, since a project may declare its port after this library. It reads
+# the target, as ACT_OS_PORT may be a variable of a directory that is not the top one.
+function(act_os_check_port)
+    get_target_property(port act_os INTERFACE_LINK_LIBRARIES)
+    if(NOT TARGET "${port}")
+        message(FATAL_ERROR "act_os: ACT_OS_PORT names '${port}', which is not a CMake target")
+    endif()
+endfunction()
+cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL act_os_check_port)
+
+# Install targets
+install(TARGETS act_os_std DESTINATION lib)
+install(
+    DIRECTORY
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/"
+    "${CMAKE_CURRENT_SOURCE_DIR}/std/"
+    DESTINATION "include"
+    FILES_MATCHING PATTERN "*.hpp"
+)
