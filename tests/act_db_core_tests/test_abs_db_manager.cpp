@@ -14,8 +14,8 @@
  */
 
 #include "act_db_core/services/abs_db_manager.hpp"
+#include "act_test_common/recording_logger.hpp"
 
-#include "act_logger/services/logger_manager.hpp"
 #include "fake_db_manager.hpp"
 
 #include <gmock/gmock.h>
@@ -44,8 +44,6 @@ namespace
       protected:
         void SetUp() override
         {
-            ASSERT_TRUE(m_loggerManager.init());
-
             std::string dirTemplate =
                 (std::filesystem::temp_directory_path() / "act-db-core-test-XXXXXX").string();
             ASSERT_NE(mkdtemp(dirTemplate.data()), nullptr);
@@ -65,7 +63,7 @@ namespace
         /** @brief Create a manager whose migration scripts are looked for in the temp dir */
         std::unique_ptr<test::FakeDbManager> createDb()
         {
-            return std::make_unique<test::FakeDbManager>(m_slug, m_tmpDir, m_loggerManager);
+            return std::make_unique<test::FakeDbManager>(m_slug, m_tmpDir, m_logger.logger());
         }
 
         /** @brief Write the script migrating from @p fromVersion and return its content */
@@ -84,9 +82,9 @@ namespace
             file << content;
         }
 
-        [[nodiscard]] act::logger::LoggerManager &getLoggerManager()
+        [[nodiscard]] const act::logger::Logger &getLogger()
         {
-            return m_loggerManager;
+            return m_logger.logger();
         }
 
         [[nodiscard]] const std::filesystem::path &getTmpDir() const
@@ -100,7 +98,7 @@ namespace
         }
 
       private:
-        act::logger::LoggerManager m_loggerManager;
+        act::tests::RecordingLogger m_logger;
         std::filesystem::path m_tmpDir;
         std::string m_slug;
     };
@@ -217,7 +215,7 @@ namespace
 
     TEST_F(AbsDbManagerTest, MigrationFailsWithoutAMigrationDirectory)
     {
-        test::FakeDbManager db(getSlug(), std::nullopt, getLoggerManager());
+        test::FakeDbManager db(getSlug(), std::nullopt, getLogger());
 
         // The database itself is opened, only the migration step fails
         EXPECT_FALSE(db.open());

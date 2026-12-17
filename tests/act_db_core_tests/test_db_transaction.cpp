@@ -13,8 +13,8 @@
  */
 
 #include "act_db_core/db_transaction.hpp"
+#include "act_test_common/recording_logger.hpp"
 
-#include "act_logger/services/logger_manager.hpp"
 #include "fake_db_manager.hpp"
 
 #include <gmock/gmock.h>
@@ -39,14 +39,14 @@ namespace
       protected:
         void SetUp() override
         {
-            ASSERT_TRUE(m_loggerManager.init());
-            m_db =
-                std::make_unique<test::FakeDbManager>("transaction", std::nullopt, m_loggerManager);
+            m_db = std::make_unique<test::FakeDbManager>("transaction",
+                                                         std::nullopt,
+                                                         m_logger.logger());
         }
 
-        [[nodiscard]] act::logger::LoggerManager &getLoggerManager()
+        [[nodiscard]] const act::logger::Logger &getLogger()
         {
-            return m_loggerManager;
+            return m_logger.logger();
         }
 
         [[nodiscard]] test::FakeDbManager &getDb()
@@ -55,13 +55,13 @@ namespace
         }
 
       private:
-        act::logger::LoggerManager m_loggerManager;
+        act::tests::RecordingLogger m_logger;
         std::unique_ptr<test::FakeDbManager> m_db;
     };
 
     TEST_F(DbTransactionTest, BeginStartsATransaction)
     {
-        DbTransaction transaction(getDb(), getLoggerManager());
+        DbTransaction transaction(getDb(), getLogger());
 
         EXPECT_TRUE(transaction.begin());
         EXPECT_THAT(getDb().getExecuted(), ElementsAre(BEGIN));
@@ -70,7 +70,7 @@ namespace
 
     TEST_F(DbTransactionTest, BeginAppendsTheExtension)
     {
-        DbTransaction transaction(getDb(), getLoggerManager());
+        DbTransaction transaction(getDb(), getLogger());
 
         EXPECT_TRUE(transaction.begin("IMMEDIATE TRANSACTION"));
         EXPECT_TRUE(transaction.commit());
@@ -80,7 +80,7 @@ namespace
 
     TEST_F(DbTransactionTest, BeginWithAnEmptyExtensionSendsBeginAlone)
     {
-        DbTransaction transaction(getDb(), getLoggerManager());
+        DbTransaction transaction(getDb(), getLogger());
 
         EXPECT_TRUE(transaction.begin(""));
         EXPECT_TRUE(transaction.commit());
@@ -91,7 +91,7 @@ namespace
     TEST_F(DbTransactionTest, CommitEndsTheTransaction)
     {
         {
-            DbTransaction transaction(getDb(), getLoggerManager());
+            DbTransaction transaction(getDb(), getLogger());
             ASSERT_TRUE(transaction.begin());
             EXPECT_TRUE(transaction.commit());
         }
@@ -103,7 +103,7 @@ namespace
     TEST_F(DbTransactionTest, RollbackEndsTheTransaction)
     {
         {
-            DbTransaction transaction(getDb(), getLoggerManager());
+            DbTransaction transaction(getDb(), getLogger());
             ASSERT_TRUE(transaction.begin());
             EXPECT_TRUE(transaction.rollback());
         }
@@ -114,7 +114,7 @@ namespace
     TEST_F(DbTransactionTest, DestructorRollsBackAnOpenTransaction)
     {
         {
-            DbTransaction transaction(getDb(), getLoggerManager());
+            DbTransaction transaction(getDb(), getLogger());
             ASSERT_TRUE(transaction.begin());
         }
 
@@ -124,7 +124,7 @@ namespace
     TEST_F(DbTransactionTest, DestructorDoesNothingWhenNeverStarted)
     {
         {
-            const DbTransaction transaction(getDb(), getLoggerManager());
+            const DbTransaction transaction(getDb(), getLogger());
         }
 
         EXPECT_THAT(getDb().getExecuted(), IsEmpty());
@@ -132,7 +132,7 @@ namespace
 
     TEST_F(DbTransactionTest, CommitAndRollbackFailBeforeBegin)
     {
-        DbTransaction transaction(getDb(), getLoggerManager());
+        DbTransaction transaction(getDb(), getLogger());
 
         EXPECT_FALSE(transaction.commit());
         EXPECT_FALSE(transaction.rollback());
@@ -141,7 +141,7 @@ namespace
 
     TEST_F(DbTransactionTest, BeginTwiceFails)
     {
-        DbTransaction transaction(getDb(), getLoggerManager());
+        DbTransaction transaction(getDb(), getLogger());
 
         ASSERT_TRUE(transaction.begin());
         EXPECT_FALSE(transaction.begin());
@@ -150,7 +150,7 @@ namespace
 
     TEST_F(DbTransactionTest, CannotEndAFinishedTransactionAgain)
     {
-        DbTransaction transaction(getDb(), getLoggerManager());
+        DbTransaction transaction(getDb(), getLogger());
         ASSERT_TRUE(transaction.begin());
         ASSERT_TRUE(transaction.commit());
 
@@ -161,7 +161,7 @@ namespace
 
     TEST_F(DbTransactionTest, FinishedTransactionCanBeStartedAgain)
     {
-        DbTransaction transaction(getDb(), getLoggerManager());
+        DbTransaction transaction(getDb(), getLogger());
         ASSERT_TRUE(transaction.begin());
         ASSERT_TRUE(transaction.rollback());
 
@@ -174,7 +174,7 @@ namespace
     {
         getDb().failStatement(BEGIN);
         {
-            DbTransaction transaction(getDb(), getLoggerManager());
+            DbTransaction transaction(getDb(), getLogger());
 
             EXPECT_FALSE(transaction.begin());
             EXPECT_FALSE(transaction.commit());
@@ -188,7 +188,7 @@ namespace
     {
         getDb().failStatement(COMMIT);
         {
-            DbTransaction transaction(getDb(), getLoggerManager());
+            DbTransaction transaction(getDb(), getLogger());
             ASSERT_TRUE(transaction.begin());
 
             EXPECT_FALSE(transaction.commit());
@@ -200,7 +200,7 @@ namespace
     TEST_F(DbTransactionTest, FailedRollbackIsReported)
     {
         getDb().failStatement(ROLLBACK);
-        DbTransaction transaction(getDb(), getLoggerManager());
+        DbTransaction transaction(getDb(), getLogger());
         ASSERT_TRUE(transaction.begin());
 
         EXPECT_FALSE(transaction.rollback());

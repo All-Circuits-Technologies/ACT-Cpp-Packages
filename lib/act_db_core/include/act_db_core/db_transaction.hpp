@@ -9,10 +9,10 @@
 #include "act_db_core/db_core_constants.hpp"
 #include "act_foundation/not_copiable_not_movable.hpp"
 
-namespace act::foundation
+namespace act::logger
 {
-class AbsLogger;
-} // namespace act::foundation
+class Logger;
+} // namespace act::logger
 
 namespace act::db::core
 {
@@ -43,9 +43,10 @@ class DbTransaction : private act::foundation::NotCopiableNotMovable
      * @brief Construct a new Db Transaction object
      *
      * @param db Shared database manager to use for executing transaction commands
-     * @param logger The logger to use for logging transaction operations
+     * @param logger The logger to use for logging transaction operations; must outlive the
+     *               transaction
      */
-    explicit DbTransaction(AbsDbManager &db, const act::foundation::AbsLogger &logger);
+    explicit DbTransaction(AbsDbManager &db, const act::logger::Logger &logger);
 
     /** @brief Destructor */
     ~DbTransaction() override;
@@ -100,7 +101,7 @@ class DbTransaction : private act::foundation::NotCopiableNotMovable
     AbsDbManager &m_db;
 
     /** @brief Logger for transaction operations */
-    const act::foundation::AbsLogger &m_logger;
+    const act::logger::Logger &m_logger;
 
     /** @brief Flag to indicate if the transaction has been committed or rolled back */
     State m_state{State::NOT_STARTED};

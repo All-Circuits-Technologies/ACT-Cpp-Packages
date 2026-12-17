@@ -12,8 +12,8 @@
 
 #include "act_db_core/db_transaction.hpp"
 #include "act_db_core/services/abs_db_manager.hpp"
-#include "act_foundation/logger/abs_logger.hpp"
 #include "act_foundation/services/abs_manager.hpp"
+#include "act_logger/logger.hpp"
 
 namespace act::db::core
 {
@@ -28,13 +28,12 @@ class DbProtectService : public foundation::AbsManager
      * @brief Construct a new Db Protect Service object
      *
      * @param db Shared database manager to use for executing queries
-     * @param parentLogger The parent logger to use for creating the service logger
+     * @param parentLogger The parent of the logger of the service; must outlive the service
      */
-    explicit DbProtectService(DbManager &db, act::foundation::AbsLogger &parentLogger)
+    explicit DbProtectService(DbManager &db, const act::logger::Logger &parentLogger)
         : AbsManager(),
           m_db(db),
-          m_logger(parentLogger.createAbsSubLogger(SUB_LOGGER_CATEGORY,
-                                                   act::foundation::LogsLevel::Enum::TRACE))
+          m_logger(SUB_LOGGER_CATEGORY, parentLogger)
     {
     }
 
@@ -129,8 +128,8 @@ class DbProtectService : public foundation::AbsManager
     /** @brief Shared database handle */
     DbManager &m_db;
 
-    /** @brief Logger helper */
-    std::shared_ptr<act::foundation::AbsLogger> m_logger;
+    /** @brief Logger of the service */
+    act::logger::Logger m_logger;
 };
 
 template <typename DbExecutor>
@@ -163,8 +162,7 @@ inline std::optional<T> DbProtectService<DbExecutor>::protectQueryWithResult(
 {
     if (!m_db.isOpened())
     {
-        m_logger->errorStream() << "Database is not opened, cannot perform operation: "
-                                << queryName;
+        m_logger.errorStream() << "Database is not opened, cannot perform operation: " << queryName;
         return std::nullopt;
     }
 
@@ -182,7 +180,7 @@ inline std::optional<T> DbProtectService<DbExecutor>::protectQueryWithResult(
     }
     catch (const std::exception &e)
     {
-        m_logger->errorStream() << "Error occurred: " << e.what() << " upon " << queryName;
+        m_logger.errorStream() << "Error occurred: " << e.what() << " upon " << queryName;
         result = std::nullopt;
     }
 
@@ -194,11 +192,11 @@ template <typename T>
 inline std::optional<T> DbProtectService<DbExecutor>::protectQueryWithTransactionNotSafe(
     const std::function<std::optional<T>(DbExecutor &db)> &queryFunc, const std::string &queryName)
 {
-    DbTransaction transaction(m_db, *m_logger);
+    DbTransaction transaction(m_db, m_logger);
     auto transactionResult = transaction.begin();
     if (!transactionResult)
     {
-        m_logger->warningStream() << "Failed to begin transaction for query: " << queryName;
+        m_logger.warningStream() << "Failed to begin transaction for query: " << queryName;
         return std::nullopt;
     }
 
@@ -214,8 +212,8 @@ inline std::optional<T> DbProtectService<DbExecutor>::protectQueryWithTransactio
 
     if (!transactionResult)
     {
-        m_logger->warningStream() << "Failed to commit/rollback transaction for query: "
-                                  << queryName;
+        m_logger.warningStream() << "Failed to commit/rollback transaction for query: "
+                                 << queryName;
         return std::nullopt;
     }
 
