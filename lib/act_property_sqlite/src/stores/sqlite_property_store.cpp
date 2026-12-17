@@ -7,8 +7,7 @@
 #include "act_db_sqlite/sqlite_db_constants.hpp"
 #include "act_db_sqlite/sqlite_db_manager.hpp"
 #include "act_db_sqlite/sqlite_db_protect_service.hpp"
-#include "act_foundation/logger/abs_logger.hpp"
-#include "act_foundation/logger/logs_level.hpp"
+#include "act_logger/logger.hpp"
 #include "act_property_core/stored_value.hpp"
 #include "act_property_core/types/stored_type.hpp"
 #include "act_property_sqlite/types/table_provisioning.hpp"
@@ -184,7 +183,7 @@ namespace
     struct RowContext
     {
         /** @brief The logger explaining a rejected row */
-        const act::foundation::AbsLogger &logger;
+        const act::logger::Logger &logger;
 
         /** @brief The key of the row */
         const std::string &key;
@@ -462,12 +461,11 @@ namespace
 } // namespace
 
 SqlitePropertyStore::SqlitePropertyStore(act::db::sqlite::SQLiteDbProtectService &dbProtectService,
-                                         act::foundation::AbsLogger &parentLogger,
+                                         const act::logger::Logger &parentLogger,
                                          std::string tableName,
                                          TableProvisioning provisioning)
     : m_dbProtectService(dbProtectService),
-      m_logger(
-          parentLogger.createAbsSubLogger(LoggerCategory, act::foundation::LogsLevel::Enum::TRACE)),
+      m_logger(LoggerCategory, parentLogger),
       m_tableName(std::move(tableName)),
       m_provisioning(provisioning),
       m_getQuery(std::format(GetQuery, quoteIdentifier(m_tableName))),
@@ -504,7 +502,7 @@ std::optional<StoredValue> SqlitePropertyStore::get(const std::string &key) cons
                 return std::nullopt;
             }
 
-            const RowContext row{.logger = *m_logger,
+            const RowContext row{.logger = m_logger,
                                  .key = key,
                                  .tableName = m_tableName,
                                  .typeTag = std::nullopt};
@@ -569,7 +567,7 @@ bool SqlitePropertyStore::createTable()
         false);
     if (!created)
     {
-        m_logger->errorStream() << "Failed to create the property table '" << m_tableName << "'";
+        m_logger.errorStream() << "Failed to create the property table '" << m_tableName << "'";
     }
 
     return created;
@@ -587,9 +585,8 @@ bool SqlitePropertyStore::checkTableExists()
         false);
     if (!exists.value_or(false))
     {
-        m_logger->errorStream()
-            << "The property table '" << m_tableName
-            << "' does not exist; it must be created by the database migrations";
+        m_logger.errorStream() << "The property table '" << m_tableName
+                               << "' does not exist; it must be created by the database migrations";
         return false;
     }
 
@@ -616,8 +613,8 @@ bool SqlitePropertyStore::checkTableSchema()
         false);
     if (!valid)
     {
-        m_logger->errorStream() << "The property table '" << m_tableName
-                                << "' does not have the expected schema";
+        m_logger.errorStream() << "The property table '" << m_tableName
+                               << "' does not have the expected schema";
     }
 
     return valid;
