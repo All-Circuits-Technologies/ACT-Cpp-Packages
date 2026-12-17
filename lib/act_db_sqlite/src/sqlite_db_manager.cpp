@@ -7,7 +7,6 @@
 #include "act_db_core/db_log_helper.hpp"
 // NOLINTNEXTLINE: this include is actually needed
 #include "act_db_core/services/abs_db_manager.hpp"
-#include "act_logger/services/logger_manager.hpp"
 
 #include <SQLiteCpp/Column.h>
 #include <SQLiteCpp/Database.h>
@@ -27,8 +26,8 @@ namespace act::db::sqlite
 ASqLiteDbManager::ASqLiteDbManager(std::filesystem::path dbFilePath,
                                    const std::string &dbSlug,
                                    const std::optional<std::filesystem::path> &migrationDataDir,
-                                   const act::logger::LoggerManager &loggerManager)
-    : act::db::core::AbsDbManager(dbSlug, migrationDataDir, loggerManager),
+                                   const act::logger::Logger &parentLogger)
+    : act::db::core::AbsDbManager(dbSlug, migrationDataDir, parentLogger),
       m_dbFilePath(std::move(dbFilePath))
 {
 }

@@ -40,7 +40,7 @@ Engine-agnostic base classes (`AbsDbManager`, `AbsDbExecutor`, `DbProtectService
 
 Create a concrete class that inherits `ASqLiteDbManager`. Its constructor must forward the
 database file path, a slug (used in log traces and migration script names), the migration
-directory, and the logger manager.
+directory, and the parent logger, which must outlive the database.
 
 Override `init()` to open the database, apply migrations, configure options (e.g. busy timeout),
 and instantiate per-table services using the shared handle exposed by `getHandle()`.
@@ -56,7 +56,7 @@ class MyDatabase : public act::db::sqlite::ASqLiteDbManager
   public:
     explicit MyDatabase(std::filesystem::path dbFilePath,
                         std::filesystem::path migrationDir,
-                        const act::logger::LoggerManager &loggerManager);
+                        const act::logger::Logger &parentLogger);
     ~MyDatabase() override;
 
     bool init() override;
@@ -77,8 +77,8 @@ class MyDatabase : public act::db::sqlite::ASqLiteDbManager
 
 MyDatabase::MyDatabase(std::filesystem::path dbFilePath,
                        std::filesystem::path migrationDir,
-                       const act::logger::LoggerManager &loggerManager)
-    : ASqLiteDbManager(std::move(dbFilePath), "my-db", std::move(migrationDir), loggerManager)
+                       const act::logger::Logger &parentLogger)
+    : ASqLiteDbManager(std::move(dbFilePath), "my-db", std::move(migrationDir), parentLogger)
 {
 }
 
@@ -157,7 +157,7 @@ class MyTableService
 {
   public:
     explicit MyTableService(act::db::sqlite::ASqLiteDbManager &db,
-                            act::foundation::AbsLogger &parentLogger);
+                            const act::logger::Logger &parentLogger);
     ~MyTableService() = default;
 
     [[nodiscard]] std::optional<std::vector<MyRow>> getAll() const;
@@ -191,7 +191,7 @@ namespace
 } // namespace
 
 MyTableService::MyTableService(act::db::sqlite::ASqLiteDbManager &db,
-                               act::foundation::AbsLogger &parentLogger)
+                               const act::logger::Logger &parentLogger)
     : m_protect(db, parentLogger)
 {
 }

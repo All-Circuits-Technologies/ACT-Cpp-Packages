@@ -14,8 +14,7 @@
  */
 
 #include "act_db_sqlite/sqlite_db_manager.hpp"
-
-#include "act_logger/services/logger_manager.hpp"
+#include "act_test_common/recording_logger.hpp"
 
 #include <gtest/gtest.h>
 
@@ -49,8 +48,6 @@ namespace
       protected:
         void SetUp() override
         {
-            ASSERT_TRUE(m_loggerManager.init());
-
             std::string dirTemplate =
                 (std::filesystem::temp_directory_path() / "act-db-sqlite-test-XXXXXX").string();
             ASSERT_NE(mkdtemp(dirTemplate.data()), nullptr);
@@ -75,7 +72,7 @@ namespace
             return std::make_unique<SqliteDbManager>(m_dbPath,
                                                      m_slug,
                                                      m_migrationDir,
-                                                     m_loggerManager);
+                                                     m_logger.logger());
         }
 
         void writeMigration(int fromVersion, const std::string &content) const
@@ -103,7 +100,7 @@ namespace
         }
 
       private:
-        act::logger::LoggerManager m_loggerManager;
+        act::tests::RecordingLogger m_logger;
         std::filesystem::path m_tmpDir;
         std::filesystem::path m_dbPath;
         std::filesystem::path m_migrationDir;
