@@ -88,9 +88,9 @@ endif()
 
 if(NOT TARGET etl::etl AND (ACT_TEXT STREQUAL "fixed" OR act_logger_fixed_needed))
     if(ACT_TEXT STREQUAL "fixed")
-        find_package(etl REQUIRED)
+        find_package(etl 20.49 REQUIRED)
     else()
-        find_package(etl QUIET)
+        find_package(etl 20.49 QUIET)
     endif()
     # An installed etl is only visible here, and the directories that link the library need it
     if(TARGET etl::etl)
