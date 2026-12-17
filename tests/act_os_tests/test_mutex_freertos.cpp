@@ -5,7 +5,7 @@
 /**
  * @file test_mutex_freertos.cpp
  * @brief Unit tests of what only the FreeRTOS port of Mutex promises: use before the scheduler
- *        starts, creation of the kernel mutex at the first use, and priority inheritance.
+ *        starts, life of the kernel mutex, and priority inheritance.
  */
 
 #include "act_os/mutex.hpp"
@@ -77,6 +77,22 @@ namespace
         {
             EXPECT_EQ(counter.value, 2);
         }
+    }
+
+    TEST(MutexFreertosTest, DeletedOnlyIfCreated)
+    {
+        const int alreadyDeletedNb = deletedMutexesNb;
+
+        {
+            const Mutex neverLocked;
+        }
+        EXPECT_EQ(deletedMutexesNb, alreadyDeletedNb);
+
+        {
+            Mutex mutex;
+            const std::scoped_lock lock(mutex);
+        }
+        EXPECT_EQ(deletedMutexesNb, alreadyDeletedNb + 1);
     }
 
     TEST(MutexFreertosTest, RaisesTheHolder)

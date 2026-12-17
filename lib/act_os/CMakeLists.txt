@@ -62,7 +62,9 @@ endif()
 
 # The name the official kernel gives to its target. The project brings it, with its configuration
 if(TARGET freertos_kernel)
-    add_library(act_os_freertos STATIC
+    # Only built for a target that links it: the configuration of the kernel may not suit it in a
+    # project that uses another port
+    add_library(act_os_freertos STATIC EXCLUDE_FROM_ALL
         freertos/mutex.cpp
     )
 

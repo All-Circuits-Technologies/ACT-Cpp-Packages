@@ -98,12 +98,14 @@ A port can live in the repository of the project. It is a library target that:
 
 ## Mistakes of the caller
 
-| Mistake                                 | `act_os_std`                 | `act_os_freertos`           |
-| --------------------------------------- | ---------------------------- | --------------------------- |
-| Taking a mutex twice in the same thread | Not detected, usually blocks | `configASSERT`              |
-| Giving it back without holding it       | Not detected                 | `configASSERT`              |
-| Taking it in an interrupt               | -                            | `configASSERT` on Cortex-M4 |
-| Destroying it while a thread holds it   | Not detected                 | Not detected                |
+| Mistake                                                               | `act_os_std`                 | `act_os_freertos`           |
+| --------------------------------------------------------------------- | ---------------------------- | --------------------------- |
+| Taking a mutex twice in the same thread                               | Not detected, usually blocks | `configASSERT`              |
+| Giving it back without holding it                                     | Not detected                 | `configASSERT`              |
+| Taking it before the scheduler starts, giving it back after           | -                            | `configASSERT`              |
+| Calling `lock()` while the scheduler is suspended, even if it is free | -                            | `configASSERT`              |
+| Taking it in an interrupt                                             | -                            | `configASSERT` on Cortex-M4 |
+| Destroying it while a thread holds it                                 | Not detected                 | Not detected                |
 
 A FreeRTOS project that does not define `configASSERT` detects none of them.
 

@@ -51,6 +51,10 @@
         }                                                                                          \
     } while (0)
 
+/* Semaphores and mutexes are queues for the kernel, and the tests have no other queue */
+extern int deletedMutexesNb;
+#define traceQUEUE_DELETE(queue) ++deletedMutexesNb
+
 /*
  * Called in the middle of the creation of a mutex. The sleep is longer than a tick: if the creation
  * is not protected, another task always runs here.
