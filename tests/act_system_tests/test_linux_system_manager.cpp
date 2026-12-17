@@ -13,9 +13,9 @@
  * The reboot is never asked.
  */
 
-#include "act_logger/services/logger_manager.hpp"
 #include "act_system/linux/linux_system_manager.hpp"
 #include "act_system/system_manager.hpp"
+#include "act_test_common/recording_logger.hpp"
 
 #include <memory>
 #include <sstream>
@@ -35,14 +35,12 @@ namespace
       protected:
         void SetUp() override
         {
-            // The manager creates its sub-logger at construction, which needs an initialized parent
-            ASSERT_TRUE(m_loggerManager.init());
-            m_manager = std::make_unique<LinuxSystemManager>(m_loggerManager);
+            m_manager = std::make_unique<LinuxSystemManager>(m_logger.logger());
         }
 
-        [[nodiscard]] act::logger::LoggerManager &getLoggerManager()
+        [[nodiscard]] const act::logger::Logger &getLogger()
         {
-            return m_loggerManager;
+            return m_logger.logger();
         }
 
         [[nodiscard]] LinuxSystemManager &getManager() const
@@ -51,7 +49,7 @@ namespace
         }
 
       private:
-        act::logger::LoggerManager m_loggerManager;
+        act::tests::RecordingLogger m_logger;
         std::unique_ptr<LinuxSystemManager> m_manager;
     };
 
@@ -64,7 +62,7 @@ namespace
     {
         std::ostringstream output;
 
-        EXPECT_EQ(getManager().callCommand("echo hello", output, getLoggerManager()), 0);
+        EXPECT_EQ(getManager().callCommand("echo hello", output, getLogger()), 0);
         EXPECT_EQ(output.str(), "hello\n");
     }
 
@@ -74,10 +72,9 @@ namespace
         const std::string longLine(longLineLength, 'y');
         std::ostringstream output;
 
-        EXPECT_EQ(getManager().callCommand("printf 'a\\nb\\n" + longLine + "\\n'",
-                                           output,
-                                           getLoggerManager()),
-                  0);
+        EXPECT_EQ(
+            getManager().callCommand("printf 'a\\nb\\n" + longLine + "\\n'", output, getLogger()),
+            0);
         EXPECT_EQ(output.str(), "a\nb\n" + longLine + "\n");
     }
 
@@ -85,7 +82,7 @@ namespace
     {
         std::ostringstream output;
 
-        EXPECT_EQ(getManager().callCommand("exit 3", output, getLoggerManager()), 3);
+        EXPECT_EQ(getManager().callCommand("exit 3", output, getLogger()), 3);
     }
 
     TEST_F(LinuxSystemManagerTest, CallCommandGivesNoExitCodeForAKilledCommand)
@@ -93,7 +90,7 @@ namespace
         std::ostringstream output;
 
         // The shell kills itself, so it never exits with a code
-        EXPECT_EQ(getManager().callCommand("kill -KILL $$", output, getLoggerManager()), -1);
+        EXPECT_EQ(getManager().callCommand("kill -KILL $$", output, getLogger()), -1);
     }
 
     TEST_F(LinuxSystemManagerTest, CallCommandReportsAnUnknownCommand)
@@ -104,7 +101,7 @@ namespace
         constexpr int commandNotFound = 127;
         EXPECT_EQ(getManager().callCommand("act_system_test_unknown_command 2>/dev/null",
                                            output,
-                                           getLoggerManager()),
+                                           getLogger()),
                   commandNotFound);
         EXPECT_TRUE(output.str().empty());
     }
@@ -114,7 +111,7 @@ namespace
         std::ostringstream output;
         const std::vector<std::string> cmdParts{"echo", "a", "b"};
 
-        EXPECT_EQ(getManager().callCommand(cmdParts, output, getLoggerManager()), 0);
+        EXPECT_EQ(getManager().callCommand(cmdParts, output, getLogger()), 0);
         EXPECT_EQ(output.str(), "a b\n");
     }
 
@@ -126,7 +123,7 @@ namespace
             "'[%s]'",
             AbsSystemManager::EscapeCmdArgument("two  spaced words")};
 
-        EXPECT_EQ(getManager().callCommand(cmdParts, output, getLoggerManager()), 0);
+        EXPECT_EQ(getManager().callCommand(cmdParts, output, getLogger()), 0);
         EXPECT_EQ(output.str(), "[two  spaced words]");
     }
 
@@ -144,7 +141,7 @@ namespace
                 "'[%s]'",
                 AbsSystemManager::EscapeCmdArgument(argument, quote)};
 
-            EXPECT_EQ(getManager().callCommand(cmdParts, output, getLoggerManager()), 0) << quote;
+            EXPECT_EQ(getManager().callCommand(cmdParts, output, getLogger()), 0) << quote;
             EXPECT_EQ(output.str(), "[" + argument + "]") << quote;
         }
     }

@@ -4,8 +4,7 @@
 
 #include "act_system/abs_system_manager.hpp"
 
-#include "act_foundation/logger/abs_logger.hpp"
-#include "act_foundation/logger/logs_level.hpp"
+#include "act_logger/logger.hpp"
 #include "act_text/vector_string_util.hpp"
 #include "act_threading/reusable_thread.hpp"
 #include "act_threading/types/reusable_thread_result.hpp"
@@ -15,14 +14,15 @@
 #include <cstdio>
 #include <exception>
 #include <iostream>
+#include <string>
 #include <thread>
 #include <vector>
 
 namespace act::system
 {
 
-AbsSystemManager::AbsSystemManager(act::foundation::AbsLogger &parentLogger)
-    : m_logger{parentLogger.createAbsSubLogger(LOGGER_CATEGORY, act::foundation::LogsLevel::TRACE)},
+AbsSystemManager::AbsSystemManager(const act::logger::Logger &parentLogger)
+    : m_logger{LOGGER_CATEGORY, parentLogger},
       m_rebootThread{new act::threading::ReusableThread()}
 {
 }
@@ -43,12 +43,12 @@ bool AbsSystemManager::init()
 
 act::threading::ReusableThreadResult::Enum AbsSystemManager::askReboot(int delayInSec)
 {
-    return m_rebootThread->start(*m_logger, RebootThreadFunction, delayInSec, this);
+    return m_rebootThread->start(m_logger, RebootThreadFunction, delayInSec, this);
 }
 
 int AbsSystemManager::callCommand(const std::string &cmd,
                                   std::ostream &output,
-                                  const act::foundation::AbsLogger &logger)
+                                  const act::logger::Logger &logger)
 {
     FILE *pipe = nullptr;
     try
@@ -101,7 +101,7 @@ std::string AbsSystemManager::EscapeCmdArgument(const std::string &arg, char esc
 
 int AbsSystemManager::callCommand(const std::vector<std::string> &cmdParts,
                                   std::ostream &output,
-                                  const act::foundation::AbsLogger &logger)
+                                  const act::logger::Logger &logger)
 {
     auto cmd = act::text::VectorStringUtil::join(cmdParts, CMD_PART_SEPARATOR);
     return callCommand(cmd, output, logger);
@@ -109,7 +109,7 @@ int AbsSystemManager::callCommand(const std::vector<std::string> &cmdParts,
 
 void AbsSystemManager::RebootThreadFunction(int delayInSec, AbsSystemManager *systemManager)
 {
-    auto logger = systemManager->m_logger;
+    const auto &logger = systemManager->m_logger;
 
     systemManager->syncBeforeReboot();
 
@@ -120,9 +120,9 @@ void AbsSystemManager::RebootThreadFunction(int delayInSec, AbsSystemManager *sy
 
     int cmdReturn = -1;
     {
-        logger->infoStream() << "Executing reboot command...";
-        auto traceStream = logger->traceStream();
-        cmdReturn = systemManager->callCommand(REBOOT_CMD_NAME, traceStream.getStream(), *logger);
+        logger.infoStream() << "Executing reboot command...";
+        auto traceStream = logger.traceStream();
+        cmdReturn = systemManager->callCommand(REBOOT_CMD_NAME, traceStream.getStream(), logger);
     }
 
     if (cmdReturn != 0)
@@ -131,7 +131,7 @@ void AbsSystemManager::RebootThreadFunction(int delayInSec, AbsSystemManager *sy
         // expect the system to reboot properly when the command is called. If it appears that
         // some systems may fail to reboot properly, we may need to implement a more robust
         // mechanism to handle such failures, such as events notifications
-        logger->errorStream() << "Reboot command failed with return code: " << cmdReturn;
+        logger.errorStream() << "Reboot command failed with return code: " << cmdReturn;
         return;
     }
 

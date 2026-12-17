@@ -4,7 +4,7 @@
 
 #include "act_system/linux/linux_system_critical_section.hpp"
 
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_logger/logger.hpp"
 #include "act_system/abs_system_critical_section.hpp"
 
 #include <cerrno> // errno
@@ -19,7 +19,7 @@ namespace act::system
 {
 
 LinuxSystemCriticalSection::LinuxSystemCriticalSection(const char *slug,
-                                                       const act::foundation::AbsLogger &logger)
+                                                       const act::logger::Logger &logger)
     : AbsSystemCriticalSection(slug, logger)
 {
     const std::string lockFilePath = ComputeLockFilePath(slug);
