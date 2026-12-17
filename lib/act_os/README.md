@@ -54,6 +54,9 @@ add_subdirectory(path/to/act_cpp_packages/lib/act_os)
 
 The target itself may be declared later. The configuration fails if it does not exist.
 
+`act_os_std` is not declared when `CMAKE_SYSTEM_NAME` is `Generic`, the value for a microcontroller:
+such a project must set `ACT_OS_PORT`.
+
 ## Adding a port
 
 A port can live in the repository of the project. It is a library target that:

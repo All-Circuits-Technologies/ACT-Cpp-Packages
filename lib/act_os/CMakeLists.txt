@@ -9,11 +9,13 @@
 # act_os_port/, and the body of the methods.
 #
 #   - act_os     : what a library links, leads to the port named by ACT_OS_PORT
-#   - act_os_std : the port for a PC and Linux
+#   - act_os_std : the port for a PC and Linux, not declared without an OS
 #
 # Dependencies: None
 # -----------------------------------------------------------------------------
 
+# Keep the ACT_OS_PORT a project sets as a normal variable, even if it asks for an older CMake
+cmake_policy(SET CMP0126 NEW)
 set(ACT_OS_PORT act_os_std CACHE STRING "Target of the act_os port to use")
 
 add_library(act_os INTERFACE)
@@ -23,25 +25,35 @@ target_link_libraries(act_os INTERFACE ${ACT_OS_PORT})
 # Port for a PC and Linux
 # -----------------------------------------------------------------------------
 
-add_library(act_os_std STATIC
-    std/mutex.cpp
-)
+# A toolchain without an OS has neither threads nor std::mutex
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Generic")
+    add_library(act_os_std STATIC
+        std/mutex.cpp
+    )
 
-target_include_directories(act_os_std
-    PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/std>
-    $<INSTALL_INTERFACE:include>
-)
+    target_include_directories(act_os_std
+        PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/std>
+        $<INSTALL_INTERFACE:include>
+    )
 
-# C++20 required
-target_compile_features(act_os_std PUBLIC cxx_std_20)
+    # C++20 required
+    target_compile_features(act_os_std PUBLIC cxx_std_20)
 
-find_package(Threads REQUIRED)
-target_link_libraries(act_os_std
-    PUBLIC
-    Threads::Threads
-)
+    find_package(Threads REQUIRED)
+    target_link_libraries(act_os_std
+        PUBLIC
+        Threads::Threads
+    )
+
+    install(TARGETS act_os_std DESTINATION lib)
+    install(
+        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/std/"
+        DESTINATION "include"
+        FILES_MATCHING PATTERN "*.hpp"
+    )
+endif()
 
 # -----------------------------------------------------------------------------
 # Check of the port
@@ -51,18 +63,17 @@ target_link_libraries(act_os_std
 # the target, as ACT_OS_PORT may be a variable of a directory that is not the top one.
 function(act_os_check_port)
     get_target_property(port act_os INTERFACE_LINK_LIBRARIES)
-    if(NOT TARGET "${port}")
+    if(NOT port)
+        message(FATAL_ERROR "act_os: ACT_OS_PORT is empty, it must name a CMake target")
+    elseif(NOT TARGET "${port}")
         message(FATAL_ERROR "act_os: ACT_OS_PORT names '${port}', which is not a CMake target")
     endif()
 endfunction()
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL act_os_check_port)
 
-# Install targets
-install(TARGETS act_os_std DESTINATION lib)
+# Install the headers shared by the ports
 install(
-    DIRECTORY
-    "${CMAKE_CURRENT_SOURCE_DIR}/include/"
-    "${CMAKE_CURRENT_SOURCE_DIR}/std/"
+    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/"
     DESTINATION "include"
     FILES_MATCHING PATTERN "*.hpp"
 )
