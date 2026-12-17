@@ -12,11 +12,6 @@
 #include <string>
 #include <string_view>
 
-namespace act::foundation
-{
-class AbsLogger;
-} // namespace act::foundation
-
 /** @brief Set of String helpers */
 namespace act::text::StringUtil
 {
