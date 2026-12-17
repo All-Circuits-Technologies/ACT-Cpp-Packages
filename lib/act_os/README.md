@@ -58,7 +58,8 @@ add_subdirectory(path/to/act_cpp_packages/lib/act_os)
 
 The target itself may be declared later. The configuration fails if it does not exist.
 
-`act_os_std` is not declared when `CMAKE_SYSTEM_NAME` is `Generic`, the value for a microcontroller:
+`act_os_std` is only declared, and installed, when `ACT_OS_PORT` names it or with the unit tests of
+this repository. It never is when `CMAKE_SYSTEM_NAME` is `Generic`, the value for a microcontroller:
 such a project must set `ACT_OS_PORT`.
 
 ### FreeRTOS

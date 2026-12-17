@@ -9,7 +9,8 @@
 # act_os_port/, and the body of the methods.
 #
 #   - act_os          : what a library links, leads to the port named by ACT_OS_PORT
-#   - act_os_std      : the port for a PC and Linux, not declared without an OS
+#   - act_os_std      : the port for a PC and Linux, declared when ACT_OS_PORT names it, except
+#                       without an OS
 #   - act_os_freertos : the port for FreeRTOS, declared when the target of its kernel exists
 #
 # Dependencies: None, except freertos_kernel for act_os_freertos
@@ -26,8 +27,16 @@ target_link_libraries(act_os INTERFACE ${ACT_OS_PORT})
 # Port for a PC and Linux
 # -----------------------------------------------------------------------------
 
-# A toolchain without an OS has neither threads nor std::mutex
-if(NOT CMAKE_SYSTEM_NAME STREQUAL "Generic")
+# The unit tests of this repository run the PC port whatever ACT_OS_PORT is. BUILD_TESTS alone may be
+# the option of a project that only adds this library.
+set(act_os_std_needed OFF)
+if(ACT_OS_PORT STREQUAL "act_os_std" OR (BUILD_TESTS AND PROJECT_NAME STREQUAL "act_cpp_packages"))
+    set(act_os_std_needed ON)
+endif()
+
+# A toolchain without an OS has neither threads nor std::mutex. Without the target, a project that
+# forgets ACT_OS_PORT gets the error of the check below.
+if(act_os_std_needed AND NOT CMAKE_SYSTEM_NAME STREQUAL "Generic")
     add_library(act_os_std STATIC
         std/mutex.cpp
     )

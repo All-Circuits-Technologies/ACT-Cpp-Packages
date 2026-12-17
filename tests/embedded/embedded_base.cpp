@@ -38,6 +38,10 @@ StaticTask_t task;
             const std::lock_guard lock(mutex);
             counter = counter + 1;
         }
+        if (const std::unique_lock lock(mutex, std::try_to_lock); lock.owns_lock())
+        {
+            counter = counter + 1;
+        }
         vTaskDelay(1);
     }
 }
