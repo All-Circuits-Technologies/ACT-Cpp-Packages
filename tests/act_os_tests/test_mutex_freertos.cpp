@@ -10,7 +10,7 @@
 
 #include "act_os/mutex.hpp"
 
-#include "before_scheduler.hpp"
+#include "early_mutexes.hpp"
 #include "test_threads.hpp"
 
 #include "FreeRTOS.h"
@@ -25,11 +25,6 @@ namespace act::os
 {
 namespace
 {
-
-    // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables): used by main, then by a test
-    constinit Mutex EARLY_MUTEX;
-    constinit bool IS_EARLY_TRY_LOCK_OK = false;
-    // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 
     /** @brief Increment which loses a count each time the mutex lets two tasks in */
     void IncrementLocked(Mutex &mutex, int &counter)
@@ -111,13 +106,5 @@ namespace
     }
 
 } // namespace
-
-void UseMutexBeforeTheScheduler()
-{
-    EARLY_MUTEX.lock();
-    EARLY_MUTEX.unlock();
-    IS_EARLY_TRY_LOCK_OK = EARLY_MUTEX.try_lock();
-    EARLY_MUTEX.unlock();
-}
 
 } // namespace act::os
