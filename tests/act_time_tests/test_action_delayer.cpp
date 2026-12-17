@@ -15,7 +15,7 @@
  * only assert lower bounds on the elapsed times.
  */
 
-#include "act_logger/services/logger_manager.hpp"
+#include "act_test_common/recording_logger.hpp"
 #include "act_time/action_delayer.hpp"
 
 #include <atomic>
@@ -99,11 +99,6 @@ namespace
     class ActionDelayerTest : public ::testing::Test
     {
       protected:
-        void SetUp() override
-        {
-            ASSERT_TRUE(m_loggerManager.init());
-        }
-
         /** @brief Action counting its calls and remembering when the first one happened */
         std::function<void()> countingAction()
         {
@@ -116,9 +111,9 @@ namespace
             };
         }
 
-        [[nodiscard]] act::logger::LoggerManager &getLoggerManager()
+        [[nodiscard]] const act::logger::Logger &getLogger()
         {
-            return m_loggerManager;
+            return m_logger.logger();
         }
 
         [[nodiscard]] int getFireCount() const
@@ -132,14 +127,14 @@ namespace
         }
 
       private:
-        act::logger::LoggerManager m_loggerManager;
+        act::tests::RecordingLogger m_logger;
         std::atomic<int> m_fireCount{0};
         std::atomic<Clock::time_point> m_firstFireTime{};
     };
 
     TEST_F(ActionDelayerTest, DoesNotFireUntilStarted)
     {
-        ActionDelayer delayer(getLoggerManager(), FAST_MS, countingAction());
+        ActionDelayer delayer(getLogger(), FAST_MS, countingAction());
 
         std::this_thread::sleep_for(QUIET_PERIOD);
 
@@ -149,7 +144,7 @@ namespace
 
     TEST_F(ActionDelayerTest, StartImmediatelyRunsTheActionOnce)
     {
-        ActionDelayer delayer(getLoggerManager(), FAST_MS, countingAction(), std::nullopt, true);
+        ActionDelayer delayer(getLogger(), FAST_MS, countingAction(), std::nullopt, true);
 
         ASSERT_TRUE(WaitUntil([this]() { return getFireCount() == 1; }));
         EXPECT_FALSE(delayer.isRunning());
@@ -161,7 +156,7 @@ namespace
     TEST_F(ActionDelayerTest, RunsTheActionOnceAfterTheDelay)
     {
         constexpr unsigned int delayMs = 50;
-        ActionDelayer delayer(getLoggerManager(), delayMs, countingAction());
+        ActionDelayer delayer(getLogger(), delayMs, countingAction());
 
         const auto startTime = Clock::now();
         delayer.startOrRestart();
@@ -177,7 +172,7 @@ namespace
 
     TEST_F(ActionDelayerTest, StopCancelsThePendingAction)
     {
-        ActionDelayer delayer(getLoggerManager(),
+        ActionDelayer delayer(getLogger(),
                               CANCELLED_DELAY_MS,
                               countingAction(),
                               CANCELLED_MAX_DELAY_MS);
@@ -192,7 +187,7 @@ namespace
 
     TEST_F(ActionDelayerTest, StopOnANeverStartedDelayerDoesNothing)
     {
-        ActionDelayer delayer(getLoggerManager(), FAST_MS, countingAction(), SLOW_MS);
+        ActionDelayer delayer(getLogger(), FAST_MS, countingAction(), SLOW_MS);
 
         delayer.stop();
 
@@ -202,7 +197,7 @@ namespace
     TEST_F(ActionDelayerTest, StartOrRestartPostponesTheAction)
     {
         constexpr unsigned int delayMs = 200;
-        ActionDelayer delayer(getLoggerManager(), delayMs, countingAction());
+        ActionDelayer delayer(getLogger(), delayMs, countingAction());
 
         delayer.startOrRestart();
         std::this_thread::sleep_for(milliseconds(delayMs / 2));
@@ -219,7 +214,7 @@ namespace
         // A restart made while the timer expired used to let the stale expiry run the action at
         // once, and the restarted timer then found nothing to do: no action followed the restart
         std::atomic<Clock::time_point> lastActionTime{};
-        ActionDelayer delayer(getLoggerManager(), STRESS_DELAY_MS, [&lastActionTime]() {
+        ActionDelayer delayer(getLogger(), STRESS_DELAY_MS, [&lastActionTime]() {
             lastActionTime.store(Clock::now());
         });
 
@@ -253,7 +248,7 @@ namespace
     TEST_F(ActionDelayerTest, StartOrDelayPostponesTheAction)
     {
         constexpr unsigned int delayMs = 200;
-        ActionDelayer delayer(getLoggerManager(), delayMs, countingAction());
+        ActionDelayer delayer(getLogger(), delayMs, countingAction());
 
         delayer.startOrDelay();
         std::this_thread::sleep_for(milliseconds(delayMs / 2));
@@ -269,7 +264,7 @@ namespace
     {
         constexpr unsigned int delayMs = 50;
         constexpr unsigned int maxDelayMs = 100;
-        ActionDelayer delayer(getLoggerManager(), delayMs, countingAction(), maxDelayMs);
+        ActionDelayer delayer(getLogger(), delayMs, countingAction(), maxDelayMs);
 
         // Postponing more often than the delay never lets the delay expire, only the maximum delay
         const auto startTime = Clock::now();
@@ -289,7 +284,7 @@ namespace
     {
         constexpr unsigned int delayMs = 300;
         constexpr unsigned int maxDelayMs = 400;
-        ActionDelayer delayer(getLoggerManager(), delayMs, countingAction(), maxDelayMs);
+        ActionDelayer delayer(getLogger(), delayMs, countingAction(), maxDelayMs);
 
         // Postponing for longer than the maximum delay: with startOrDelay() the maximum delay would
         // have run the action, startOrRestart() restarts it as well
@@ -309,7 +304,7 @@ namespace
 
     TEST_F(ActionDelayerTest, ActionRunsOnceWhenTheDelayExpiresBeforeTheMaxDelay)
     {
-        ActionDelayer delayer(getLoggerManager(), FAST_MS, countingAction(), SLOW_MS);
+        ActionDelayer delayer(getLogger(), FAST_MS, countingAction(), SLOW_MS);
 
         delayer.startOrDelay();
 
@@ -321,7 +316,7 @@ namespace
 
     TEST_F(ActionDelayerTest, ActionRunsOnceWhenTheMaxDelayExpiresBeforeTheDelay)
     {
-        ActionDelayer delayer(getLoggerManager(), SLOW_MS, countingAction(), FAST_MS);
+        ActionDelayer delayer(getLogger(), SLOW_MS, countingAction(), FAST_MS);
 
         delayer.startOrDelay();
 
@@ -333,7 +328,7 @@ namespace
 
     TEST_F(ActionDelayerTest, CanBeStartedAgainAfterTheActionRan)
     {
-        ActionDelayer delayer(getLoggerManager(), FAST_MS, countingAction(), SLOW_MS);
+        ActionDelayer delayer(getLogger(), FAST_MS, countingAction(), SLOW_MS);
 
         delayer.startOrRestart();
         ASSERT_TRUE(WaitUntil([this]() { return getFireCount() == 1; }));
@@ -346,7 +341,7 @@ namespace
     TEST_F(ActionDelayerTest, DestroyingADelayerCancelsThePendingAction)
     {
         {
-            ActionDelayer delayer(getLoggerManager(),
+            ActionDelayer delayer(getLogger(),
                                   CANCELLED_DELAY_MS,
                                   countingAction(),
                                   CANCELLED_MAX_DELAY_MS,

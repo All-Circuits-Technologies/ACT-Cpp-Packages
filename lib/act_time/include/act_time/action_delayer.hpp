@@ -41,7 +41,7 @@ class ActionDelayer
      * @param startImmediately Flag indicating whether the delay should start immediately upon
      *                         construction
      */
-    explicit ActionDelayer(const act::foundation::AbsLogger &logger,
+    explicit ActionDelayer(const act::logger::Logger &logger,
                            unsigned int delayMs,
                            const std::function<void()> &callback,
                            std::optional<unsigned int> maxDelayMs = std::nullopt,
@@ -111,7 +111,7 @@ class ActionDelayer
 
   private:
     /** @brief Logger instance */
-    const act::foundation::AbsLogger &m_logger;
+    const act::logger::Logger &m_logger;
 
     /** @brief Callback function to be called when the delay expires */
     std::function<void()> m_callback;
