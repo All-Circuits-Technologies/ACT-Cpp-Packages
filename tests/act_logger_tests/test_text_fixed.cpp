@@ -12,8 +12,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <ios>
 #include <limits>
 #include <ostream>
@@ -83,8 +85,8 @@ namespace
     static_assert(!FormatBuilds<"{0:{1}}", int, int>);
     static_assert(!FormatBuilds<"{:*>{}}", int, int>);
     static_assert(!FormatBuilds<"{:.{}}", std::string_view, int>);
-    static_assert(!FormatBuilds<"{:5.{}}", double, int>);
     static_assert(!FormatBuilds<"{} {{}} {:{}}", int, int, int>);
+    static_assert(!FormatBuilds<"{:.{}f}", double, int>);
     static_assert(FormatBuilds<"{:5}", int>);
     static_assert(FormatBuilds<"{:.3}", std::string_view>);
     static_assert(FormatBuilds<"{{{}}} {{:{}}}", int, int>);
@@ -104,6 +106,38 @@ namespace
     static_assert(FormatBuilds<"{:0>20}", int>, "0 is the fill character");
     static_assert(FormatBuilds<"{:+20}", int>);
     static_assert(FormatBuilds<"{} 012", int>);
+
+    // An alignment character used as the fill
+    static_assert(!FormatBuilds<"{:<<5}", int>);
+    static_assert(!FormatBuilds<"{:>>5}", int>);
+    static_assert(!FormatBuilds<"{:^<5}", std::string_view>);
+    static_assert(FormatBuilds<"{:<5}", int>);
+    static_assert(FormatBuilds<"{:-<5}", int>);
+
+    // A width longer than a message
+    static_assert(!FormatBuilds<"{:161}", int>);
+    static_assert(!FormatBuilds<"{:*>1000000000}", std::string_view>);
+    static_assert(FormatBuilds<"{:160}", int>);
+
+    // Only the decimals of a float can be chosen
+    static_assert(FormatBuilds<"{}", double> && FormatBuilds<"{:}", float>);
+    static_assert(FormatBuilds<"{:f}", double> && FormatBuilds<"{1:.2f} {0}", int, float>);
+    static_assert(FormatBuilds<"{:.0f}", double> && FormatBuilds<"{:.9f}", long double>);
+    static_assert(!FormatBuilds<"{:.10f}", double> && !FormatBuilds<"{:.f}", double>);
+    static_assert(!FormatBuilds<"{:.2}", double> && !FormatBuilds<"{:.2F}", double>);
+    static_assert(!FormatBuilds<"{:g}", double> && !FormatBuilds<"{:G}", double>);
+    static_assert(!FormatBuilds<"{:e}", double> && !FormatBuilds<"{:a}", double>);
+    static_assert(!FormatBuilds<"{:8.2f}", double> && !FormatBuilds<"{:08.2f}", double>);
+    static_assert(!FormatBuilds<"{:+.2f}", double> && !FormatBuilds<"{:<f}", double>);
+    static_assert(!FormatBuilds<"{:.2f}", int>);
+
+    template <typename... TArgs>
+    std::string Formatted(const Format<TArgs...> &format, const TArgs &...args)
+    {
+        MessageText text;
+        text.format(format, args...);
+        return std::string{text.view()};
+    }
 
     std::string Appended(double value)
     {
@@ -190,11 +224,74 @@ namespace
 
     TEST(TextFixedTest, FormatsFloats)
     {
-        MessageText text;
+        EXPECT_EQ(Formatted("{}", 1.5), "1.500");
+        EXPECT_EQ(Formatted("{:f}", -1.5F), "-1.500000");
+        EXPECT_EQ(Formatted("{:.2f}", 1.5L), "1.50");
+        EXPECT_EQ(Formatted("{:.3f}", 0.9996), "1.000");
+        EXPECT_EQ(Formatted("{:.2f}", -0.001), "0.00");
+    }
 
-        text.format("{}", 1.5);
+    TEST(TextFixedTest, FormatsFloatsAmongOtherValues)
+    {
+        EXPECT_EQ(Formatted("{{{}}} {:.1f} }}{:#x}, {:>4}", "a", 2.25, 255, 'c'),
+                  "{a} 2.2 }0xff,    c");
+        EXPECT_EQ(Formatted("{2} {1:.1f} {0:x} {1} {2}", 255, 1.5, true), "true 1.5 ff 1.500 true");
+        EXPECT_EQ(Formatted("no field of {:.0f}", 1.0), "no field of 1");
+    }
 
-        EXPECT_EQ(text.view(), "1.5");
+    TEST(TextFixedTest, FormatsTheLimitsOfTheFloats)
+    {
+        EXPECT_EQ(Formatted("{:.2f}", std::numeric_limits<double>::quiet_NaN()), "nan");
+        EXPECT_EQ(Formatted("{:.2f}", std::numeric_limits<double>::infinity()), "inf");
+        EXPECT_EQ(Formatted("{:.2f}", -std::numeric_limits<double>::infinity()), "-inf");
+        EXPECT_EQ(Formatted("{:f}", 2e19), ">=1e15");
+        EXPECT_EQ(Formatted("{}", 1e300), ">=1e15");
+        EXPECT_EQ(Formatted("{:.9f}", -1e300), "<=-1e15");
+    }
+
+    /** @brief Check every number of decimals against std::format */
+    void ExpectAsStandard(double value)
+    {
+        EXPECT_EQ(
+            Formatted("{:.0f} {:.1f} {:.2f} {:.3f} {:.4f}", value, value, value, value, value),
+            std::format("{:.0f} {:.1f} {:.2f} {:.3f} {:.4f}", value, value, value, value, value));
+        EXPECT_EQ(
+            Formatted("{:.5f} {:.6f} {:.7f} {:.8f} {:.9f}", value, value, value, value, value),
+            std::format("{:.5f} {:.6f} {:.7f} {:.8f} {:.9f}", value, value, value, value, value));
+    }
+
+    TEST(TextFixedTest, RoundsFloatsAsStandard)
+    {
+        // With both neighbours of each: 2.5 is a tie, and 0.05 is written by none exactly
+        for (const double value : {0.05,
+                                   0.15,
+                                   0.5,
+                                   0.9996,
+                                   1.0,
+                                   1.005,
+                                   2.5,
+                                   3.5,
+                                   9.5,
+                                   99.995,
+                                   0.0625,
+                                   1e-9,
+                                   5e-10,
+                                   100.0,
+                                   123456789.987654321,
+                                   999999999999999.9})
+        {
+            for (const double near :
+                 {std::nextafter(value, 0.0), value, std::nextafter(value, 1e300)})
+            {
+                if (near < 1e15)
+                {
+                    ExpectAsStandard(near);
+                }
+            }
+        }
+        ExpectAsStandard(0.0);
+        ExpectAsStandard(-2.5);
+        ExpectAsStandard(-99.995);
     }
 
 } // namespace

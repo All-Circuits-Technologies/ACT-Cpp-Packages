@@ -78,18 +78,32 @@ function(act_logger_add_library library_name engine)
     endif()
 endfunction()
 
-# The directories that link the library need the target of etl too
-set(CMAKE_FIND_PACKAGE_TARGETS_GLOBAL ON)
-if(ACT_TEXT STREQUAL "fixed")
-    find_package(etl REQUIRED)
-endif()
-act_logger_add_library(act_logger ${ACT_TEXT})
-
-# The unit tests of this repository run both engines. BUILD_TESTS alone may be the option of a
+# The unit tests of this repository run both engines. PROJECT_IS_TOP_LEVEL alone is also true in a
 # project that only adds this library.
-if(ACT_TEXT STREQUAL "std" AND BUILD_TESTS AND PROJECT_NAME STREQUAL "act_cpp_packages")
-    find_package(etl QUIET)
-    if(etl_FOUND)
+set(act_logger_fixed_needed OFF)
+if(ACT_TEXT STREQUAL "std" AND BUILD_TESTS
+    AND PROJECT_IS_TOP_LEVEL AND PROJECT_NAME STREQUAL "act_cpp_packages")
+    set(act_logger_fixed_needed ON)
+endif()
+
+if(NOT TARGET etl::etl AND (ACT_TEXT STREQUAL "fixed" OR act_logger_fixed_needed))
+    if(ACT_TEXT STREQUAL "fixed")
+        find_package(etl REQUIRED)
+    else()
+        find_package(etl QUIET)
+    endif()
+    # An installed etl is only visible here, and the directories that link the library need it
+    if(TARGET etl::etl)
+        get_target_property(etl_is_imported etl::etl IMPORTED)
+        if(etl_is_imported)
+            set_target_properties(etl::etl PROPERTIES IMPORTED_GLOBAL TRUE)
+        endif()
+    endif()
+endif()
+
+act_logger_add_library(act_logger ${ACT_TEXT})
+if(act_logger_fixed_needed)
+    if(TARGET etl::etl)
         act_logger_add_library(act_logger_fixed fixed)
     else()
         message(STATUS "etl not found: the tests of act_logger with ACT_TEXT=fixed are skipped")

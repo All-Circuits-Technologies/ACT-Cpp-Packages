@@ -6,6 +6,7 @@
 
 #include "act_logger/text_view.hpp"
 #include "act_logger_text/checked_format.hpp"
+#include "act_logger_text/format_with_floats.hpp"
 #include "act_logger_text/text_writer.hpp"
 
 #include <etl/format.h>
@@ -121,7 +122,17 @@ class BasicText
     template <Loggable... TArgs>
     void format(const Format<TArgs...> &text, const TArgs &...args) noexcept
     {
-        etl::format_to(std::back_inserter(m_writer), text.get(), toFormatArg(args)...);
+        if constexpr ((std::floating_point<TArgs> || ...))
+        {
+            const etl::string_view characters = text.get().get();
+            formatWithFloats(m_writer,
+                             {characters.data(), characters.size()},
+                             toFormatArg(args)...);
+        }
+        else
+        {
+            etl::format_to(std::back_inserter(m_writer), text.get(), toFormatArg(args)...);
+        }
     }
 
     /**

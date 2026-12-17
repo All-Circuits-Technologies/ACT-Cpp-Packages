@@ -4,10 +4,15 @@
 
 #pragma once
 
+#include "act_logger_text/format_reader.hpp"
+
 #include <etl/format.h>
 
+#include <array>
+#include <concepts>
 #include <cstddef>
 #include <string_view>
+#include <type_traits>
 
 namespace act::logger
 {
@@ -18,37 +23,80 @@ namespace act::logger
  */
 inline constexpr std::size_t MAX_ZERO_PADDED_WIDTH = 10;
 
-/** @brief Not constexpr: its call stops the build, and its name is the error message */
+/** @brief The largest width: a message cannot show more */
+inline constexpr std::size_t MAX_WIDTH = ACT_LOG_MESSAGE_LENGTH;
+
+/** @brief Decimals of a float written with `{:f}` */
+inline constexpr unsigned FIXED_DECIMALS = 6;
+
+// Not constexpr: a call stops the build, and the name is the error message
 inline void aWidthOrPrecisionTakenFromAnArgumentIsNotSupported()
 {
 }
-
-/** @brief Not constexpr: its call stops the build, and its name is the error message */
+inline void anAlignmentCharacterUsedAsTheFillIsNotSupported()
+{
+}
 inline void aWidthPaddedWithZerosAboveTenIsNotSupported()
+{
+}
+inline void aWidthAboveTheLengthOfAMessageIsNotSupported()
+{
+}
+inline void aFloatTakesNoOtherFormatThanNothingOrFOrDotOneDigitF()
 {
 }
 
 /**
- * @brief Tell if a format pads with zeros beyond MAX_ZERO_PADDED_WIDTH
- * @param spec What follows the colon in a replacement field
- * @return True if so
+ * @brief Get the number of decimals a format asks for a float
+ * @param spec What follows the colon: empty, `f`, or `.Nf` with one digit
+ * @param byDefault The number when the format is empty
+ * @return The number, 9 at most
  */
-consteval bool isPaddedWithTooManyZeros(std::string_view spec)
+constexpr unsigned decimalsOf(std::string_view spec, unsigned byDefault) noexcept
+{
+    if (spec.empty())
+    {
+        return byDefault;
+    }
+    return spec.front() == '.' ? static_cast<unsigned>(spec[1] - '0') : FIXED_DECIMALS;
+}
+
+/** @brief Stop the build on a format that a float does not take */
+consteval void checkFloatSpec(std::string_view spec)
+{
+    constexpr std::string_view WITH_DECIMALS{".Nf"};
+
+    const bool hasDecimals = spec.size() == WITH_DECIMALS.size() && spec[0] == '.' &&
+                             spec[1] >= '0' && spec[1] <= '9' && spec[2] == 'f';
+    if (!spec.empty() && spec != "f" && !hasDecimals)
+    {
+        aFloatTakesNoOtherFormatThanNothingOrFOrDotOneDigitF();
+    }
+}
+
+/** @brief Stop the build on a format that ETL accepts, but writes wrongly or almost without end */
+consteval void checkSpec(std::string_view spec)
 {
     constexpr std::string_view ALIGNMENTS{"<>^"};
     constexpr std::string_view SIGNS{"+- "};
-    constexpr std::size_t DECIMAL_BASE = 10;
+    const auto startsWithOneOf = [](std::string_view text, std::string_view characters) {
+        return !text.empty() && characters.find(text.front()) != std::string_view::npos;
+    };
 
-    // The fill character may be a zero, and needs an alignment after it
-    if (spec.size() > 1 && ALIGNMENTS.find(spec[1]) != std::string_view::npos)
+    // The fill comes before the alignment, and may be a zero
+    if (spec.size() > 1 && startsWithOneOf(spec.substr(1), ALIGNMENTS))
     {
+        if (startsWithOneOf(spec, ALIGNMENTS))
+        {
+            anAlignmentCharacterUsedAsTheFillIsNotSupported();
+        }
         spec.remove_prefix(2);
     }
-    else if (!spec.empty() && ALIGNMENTS.find(spec.front()) != std::string_view::npos)
+    else if (startsWithOneOf(spec, ALIGNMENTS))
     {
         spec.remove_prefix(1);
     }
-    if (!spec.empty() && SIGNS.find(spec.front()) != std::string_view::npos)
+    if (startsWithOneOf(spec, SIGNS))
     {
         spec.remove_prefix(1);
     }
@@ -56,49 +104,50 @@ consteval bool isPaddedWithTooManyZeros(std::string_view spec)
     {
         spec.remove_prefix(1);
     }
-    if (!spec.starts_with('0'))
-    {
-        return false;
-    }
+    const bool isPaddedWithZeros = spec.starts_with('0');
     std::size_t width = 0;
-    while (!spec.empty() && spec.front() >= '0' && spec.front() <= '9')
+    takeNumber(spec, width, MAX_WIDTH);
+    if (isPaddedWithZeros && width > MAX_ZERO_PADDED_WIDTH)
     {
-        width = (width * DECIMAL_BASE) + static_cast<std::size_t>(spec.front() - '0');
-        spec.remove_prefix(1);
+        aWidthPaddedWithZerosAboveTenIsNotSupported();
     }
-    return width > MAX_ZERO_PADDED_WIDTH;
+    if (width > MAX_WIDTH)
+    {
+        aWidthAboveTheLengthOfAMessageIsNotSupported();
+    }
 }
 
 /**
- * @brief Stop the build on the formats that ETL accepts, but writes without end or wrongly
- * @param text A format text that ETL accepts
+ * @brief Stop the build on the formats that would hang, or print a wrong value
+ * @param text A format text that ETL accepts for these arguments
  */
+template <typename... TArgs>
 consteval void checkFormat(std::string_view text)
 {
-    while (!text.empty())
+    // One more, since an array of zero element has no index
+    constexpr std::array<bool, sizeof...(TArgs) + 1> IS_FLOAT{
+        std::floating_point<std::remove_cvref_t<TArgs>>...};
+
+    FormatReader reader{text};
+    while (!reader.isAtEnd())
     {
-        const bool isBrace = text.front() == '{';
-        text.remove_prefix(1);
-        if (!isBrace)
+        const FormatPiece piece = reader.next();
+        if (!piece.isField)
         {
-            continue;
-        }
-        if (text.starts_with('{'))
-        {
-            text.remove_prefix(1);
             continue;
         }
         // A nested field leaves its opening brace before the first closing one
-        const std::string_view field = text.substr(0, text.find('}'));
-        text.remove_prefix(field.size());
-        if (field.find('{') != std::string_view::npos)
+        if (piece.spec.find('{') != std::string_view::npos)
         {
             aWidthOrPrecisionTakenFromAnArgumentIsNotSupported();
         }
-        const std::size_t colon = field.find(':');
-        if (colon != std::string_view::npos && isPaddedWithTooManyZeros(field.substr(colon + 1)))
+        if (IS_FLOAT.at(piece.argument))
         {
-            aWidthPaddedWithZerosAboveTenIsNotSupported();
+            checkFloatSpec(piece.spec);
+        }
+        else
+        {
+            checkSpec(piece.spec);
         }
     }
 }
@@ -117,7 +166,7 @@ class CheckedFormat
     consteval CheckedFormat(const char *text)
         : m_text(text)
     {
-        checkFormat(text);
+        checkFormat<TArgs...>(text);
     }
 
     /* ## Methods (members, then non-members) */

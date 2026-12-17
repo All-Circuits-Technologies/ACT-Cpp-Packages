@@ -43,11 +43,15 @@ class TextWriter
     /** @brief Add an integer, in decimal */
     void appendUnsigned(std::uint64_t value) noexcept;
 
+    /** @brief Decimals of a float, unless a format chooses them */
+    static constexpr unsigned DEFAULT_DECIMALS = 3;
+
     /**
-     * @brief Add a float, rounded to three decimals
+     * @brief Add a float, rounded as std::format does
      * @param value The float; from 1e15, it is written `>=1e15` or `<=-1e15`
+     * @param decimals The number of decimals, 9 at most
      */
-    void appendFloat(double value) noexcept;
+    void appendFloat(double value, unsigned decimals = DEFAULT_DECIMALS) noexcept;
 
     /** @brief Get what was written */
     [[nodiscard]] std::string_view view() const noexcept;

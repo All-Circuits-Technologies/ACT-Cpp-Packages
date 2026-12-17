@@ -35,6 +35,16 @@ namespace
         throw std::runtime_error("operator<<");
     }
 
+    struct Failing
+    {
+    };
+
+    std::ostream &operator<<(std::ostream &stream, const Failing & /*value*/)
+    {
+        stream.setstate(std::ios_base::failbit);
+        return stream;
+    }
+
 } // namespace
 } // namespace act::logger
 
@@ -69,6 +79,20 @@ namespace
 
         text.append("b");
         EXPECT_EQ(text.view(), "ab");
+    }
+
+    TEST(TextStdTest, WritesAfterAFailureOfTheStream)
+    {
+        MessageText text;
+
+        text.append(Failing{});
+        text.append("a");
+        text.append(Failing{});
+        text.getStream() << "b";
+        text.getStream().setstate(std::ios_base::badbit);
+        text.append("c");
+
+        EXPECT_EQ(text.view(), "abc");
     }
 
     TEST(TextStdTest, LetsNoExceptionOfAFormatOut)

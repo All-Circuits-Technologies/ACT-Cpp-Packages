@@ -68,7 +68,8 @@ class BasicText
   public:
     /**
      * @brief Add a value at the end
-     * @note When its `operator<<` throws, what it wrote before stays.
+     * @note When its `operator<<` throws, what it wrote before stays. A failure it leaves in the
+     *       stream does not stop the next values.
      * @param value The value; an 8-bit integer is written as a number
      */
     template <Loggable T>
@@ -76,6 +77,7 @@ class BasicText
     {
         try
         {
+            m_stream.clear();
             if constexpr (TextLike<T>)
             {
                 m_stream << toTextView(value);
@@ -134,10 +136,11 @@ class BasicText
 
     /**
      * @brief Get the stream the text is written to
-     * @return The stream
+     * @return The stream, cleared of the failure of a value added before
      */
     [[nodiscard]] std::ostringstream &getStream() noexcept
     {
+        m_stream.clear();
         return m_stream;
     }
 
