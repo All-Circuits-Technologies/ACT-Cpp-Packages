@@ -12,8 +12,11 @@ namespace act::os
 /**
  * @brief Mutex of the OS the project runs on
  *
- * Its methods have the names of those of std::mutex, so it is used through std::lock_guard or
- * std::unique_lock rather than by hand. It can be a global, even one used before main.
+ * Its methods have the names of those of std::mutex, so it is used through std::lock_guard rather
+ * than by hand. It can be a global, even one used before main.
+ *
+ * @note std::unique_lock works too, but on a microcontroller it can bring in std::system_error,
+ *       with several kilobytes and the heap functions.
  *
  * @warning These are mistakes of the caller, which a port may not detect: taking it twice in the
  *          same thread, giving it back without holding it, taking it in an interrupt, destroying it

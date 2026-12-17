@@ -13,7 +13,7 @@ its OS and the body of the methods: a method that is missing or different in a p
 
 ## Contents
 
-- **Mutex:** Mutual exclusion between threads, for `std::lock_guard` and `std::unique_lock`
+- **Mutex:** Mutual exclusion between threads, for `std::lock_guard`
 
 ## Dependencies
 
@@ -39,6 +39,11 @@ A mutex is neither copied nor moved. It can be a global, even one used before `m
 
 `std::lock_guard` exists with every toolchain. `std::scoped_lock` does not: since GCC 14, libstdc++
 leaves it out when the toolchain has no threads, like `arm-none-eabi`.
+
+`std::unique_lock` also works, but avoid it on a microcontroller. It refers to `std::system_error`,
+which can add about 7 KB and the heap functions to the image, or fail to link with an undefined
+`__dso_handle` in a project that does not use the start files of the compiler. Use
+`std::lock_guard`, and `try_lock()` with `unlock()` to take the mutex without waiting.
 
 ## Choosing the port
 
