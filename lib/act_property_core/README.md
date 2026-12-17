@@ -75,7 +75,7 @@ enum class Locale
 class SettingsManager : public act::property::AbsPropertyManager
 {
   public:
-    explicit SettingsManager(act::logger::LoggerManager &logger) : AbsPropertyManager(logger) {}
+    explicit SettingsManager(const act::logger::Logger &logger) : AbsPropertyManager(logger) {}
 
     // User data: a read fallback, never written, preserved across updates.
     act::property::RWProperty<int> brightness{*this, "ui.brightness", act::property::Default::of(50)};

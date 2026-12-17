@@ -24,7 +24,7 @@
 #include "act_property_core/providers/seed_provider.hpp"
 #include "act_property_core/stored_value.hpp"
 
-#include "act_logger/services/logger_manager.hpp"
+#include "act_logger/logger.hpp"
 
 #include <gtest/gtest.h>
 
@@ -59,7 +59,7 @@ namespace
     class ReadOnlyManager : public test::StoreBackedManager
     {
       public:
-        ReadOnlyManager(act::logger::LoggerManager &logger,
+        ReadOnlyManager(const act::logger::Logger &logger,
                         AbsPropertyStore &store,
                         int &lazyDefaultCalls)
             : StoreBackedManager(logger, store),
@@ -150,7 +150,7 @@ namespace
     TEST_F(RPropertyTest, KeyIsTheDeclaredOne)
     {
         int lazyCalls = 0;
-        const ReadOnlyManager manager(getLoggerManager(), getStore(), lazyCalls);
+        const ReadOnlyManager manager(getLogger(), getStore(), lazyCalls);
 
         EXPECT_EQ(manager.getPlain().getKey(), PLAIN_KEY);
         EXPECT_EQ(manager.getLocale().getKey(), LOCALE_KEY);
@@ -159,7 +159,7 @@ namespace
     TEST_F(RPropertyTest, GetReadsTheStoredValue)
     {
         int lazyCalls = 0;
-        ReadOnlyManager manager(getLoggerManager(), getStore(), lazyCalls);
+        ReadOnlyManager manager(getLogger(), getStore(), lazyCalls);
         ASSERT_TRUE(manager.init());
         ASSERT_TRUE(getStore().set(PLAIN_KEY, StoredValue(STORED_VALUE)));
 
@@ -169,7 +169,7 @@ namespace
     TEST_F(RPropertyTest, GetAlwaysReadsTheStore)
     {
         int lazyCalls = 0;
-        ReadOnlyManager manager(getLoggerManager(), getStore(), lazyCalls);
+        ReadOnlyManager manager(getLogger(), getStore(), lazyCalls);
         ASSERT_TRUE(manager.init());
 
         ASSERT_TRUE(getStore().set(PLAIN_KEY, StoredValue(STORED_VALUE)));
@@ -185,7 +185,7 @@ namespace
     TEST_F(RPropertyTest, AbsentKeyWithoutProviderReadsAsNothing)
     {
         int lazyCalls = 0;
-        ReadOnlyManager manager(getLoggerManager(), getStore(), lazyCalls);
+        ReadOnlyManager manager(getLogger(), getStore(), lazyCalls);
         ASSERT_TRUE(manager.init());
 
         EXPECT_EQ(manager.getPlain().get(), std::nullopt);
@@ -194,7 +194,7 @@ namespace
     TEST_F(RPropertyTest, AbsentKeyReadsAsTheDefault)
     {
         int lazyCalls = 0;
-        ReadOnlyManager manager(getLoggerManager(), getStore(), lazyCalls);
+        ReadOnlyManager manager(getLogger(), getStore(), lazyCalls);
         ASSERT_TRUE(manager.init());
 
         EXPECT_EQ(manager.getDefaulted().get(), std::optional<std::int32_t>(DEFAULT_VALUE));
@@ -204,7 +204,7 @@ namespace
     TEST_F(RPropertyTest, StoredValueTakesPrecedenceOverTheDefault)
     {
         int lazyCalls = 0;
-        ReadOnlyManager manager(getLoggerManager(), getStore(), lazyCalls);
+        ReadOnlyManager manager(getLogger(), getStore(), lazyCalls);
         ASSERT_TRUE(manager.init());
         ASSERT_TRUE(getStore().set(DEFAULTED_KEY, StoredValue(STORED_VALUE)));
 
@@ -214,7 +214,7 @@ namespace
     TEST_F(RPropertyTest, FunctionDefaultIsEvaluatedOnlyWhenTheKeyIsAbsent)
     {
         int lazyCalls = 0;
-        ReadOnlyManager manager(getLoggerManager(), getStore(), lazyCalls);
+        ReadOnlyManager manager(getLogger(), getStore(), lazyCalls);
         ASSERT_TRUE(manager.init());
         EXPECT_EQ(lazyCalls, 0);
 
@@ -230,7 +230,7 @@ namespace
     TEST_F(RPropertyTest, SeededValueIsReadAfterInit)
     {
         int lazyCalls = 0;
-        ReadOnlyManager manager(getLoggerManager(), getStore(), lazyCalls);
+        ReadOnlyManager manager(getLogger(), getStore(), lazyCalls);
         ASSERT_TRUE(manager.init());
 
         EXPECT_EQ(manager.getSeeded().get(), std::optional<std::int32_t>(SEED_VALUE));
@@ -239,7 +239,7 @@ namespace
     TEST_F(RPropertyTest, SeedIsNotConsultedOnRead)
     {
         int lazyCalls = 0;
-        ReadOnlyManager manager(getLoggerManager(), getStore(), lazyCalls);
+        ReadOnlyManager manager(getLogger(), getStore(), lazyCalls);
 
         // Before init, the seed is not in the store yet
         EXPECT_EQ(manager.getSeeded().get(), std::nullopt);
@@ -252,7 +252,7 @@ namespace
     TEST_F(RPropertyTest, ValueStoredWithAnotherTypeReadsAsNothing)
     {
         int lazyCalls = 0;
-        ReadOnlyManager manager(getLoggerManager(), getStore(), lazyCalls);
+        ReadOnlyManager manager(getLogger(), getStore(), lazyCalls);
         ASSERT_TRUE(manager.init());
         ASSERT_TRUE(getStore().set(WIDE_KEY, StoredValue(STORED_VALUE)));
 
@@ -263,7 +263,7 @@ namespace
     {
         const StoredValue undecodable{std::string("seven")};
         int lazyCalls = 0;
-        ReadOnlyManager manager(getLoggerManager(), getStore(), lazyCalls);
+        ReadOnlyManager manager(getLogger(), getStore(), lazyCalls);
         ASSERT_TRUE(manager.init());
         ASSERT_TRUE(getStore().set(DEFAULTED_KEY, undecodable));
         ASSERT_TRUE(getStore().set(LOCALE_KEY, StoredValue(std::string("de_DE"))));
@@ -278,7 +278,7 @@ namespace
     TEST_F(RPropertyTest, EnumPropertyDecodesTheStoredName)
     {
         int lazyCalls = 0;
-        ReadOnlyManager manager(getLoggerManager(), getStore(), lazyCalls);
+        ReadOnlyManager manager(getLogger(), getStore(), lazyCalls);
         ASSERT_TRUE(manager.init());
         ASSERT_TRUE(getStore().set(LOCALE_KEY, StoredValue(std::string("fr_FR"))));
 
@@ -289,7 +289,7 @@ namespace
     {
         constexpr std::int32_t callerFallback = -1;
         int lazyCalls = 0;
-        ReadOnlyManager manager(getLoggerManager(), getStore(), lazyCalls);
+        ReadOnlyManager manager(getLogger(), getStore(), lazyCalls);
         ASSERT_TRUE(manager.init());
 
         EXPECT_EQ(manager.getPlain().getOr(callerFallback), callerFallback);

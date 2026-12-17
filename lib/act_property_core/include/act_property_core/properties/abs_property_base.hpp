@@ -9,10 +9,10 @@
 
 #include <string>
 
-namespace act::foundation
+namespace act::logger
 {
-class AbsLogger;
-} // namespace act::foundation
+class Logger;
+} // namespace act::logger
 
 namespace act::property
 {
@@ -68,7 +68,7 @@ class AbsPropertyBase : protected AbsRegisteredProperty,
      * @note Never called during construction, only at init and at access time.
      * @return The logger
      */
-    [[nodiscard]] act::foundation::AbsLogger &accessLogger() const;
+    [[nodiscard]] const act::logger::Logger &accessLogger() const;
 
   private:
     /** @brief The owning registry (not owned) */
