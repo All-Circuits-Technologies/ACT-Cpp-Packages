@@ -63,11 +63,11 @@ act_add_freertos_mistakes(act_ao_freertos_mistakes
     LIBS
     act_ao_freertos
 )
-act_add_mistake_test(act_ao_freertos start_in_interrupt freertos/thread.cpp xPortIsInsideInterrupt)
-act_add_mistake_test(act_ao_freertos start_twice freertos/thread.cpp isStarted)
-act_add_mistake_test(act_ao_freertos stop_before_the_scheduler freertos/notification.cpp)
-act_add_mistake_test(act_ao_freertos stop_by_two_tasks freertos/thread.cpp isTheOnlyJoin)
-act_add_mistake_test(act_ao_freertos stop_from_the_handler freertos/thread.cpp isCurrent)
+act_add_mistake_test(act_ao_freertos start_in_interrupt freertos_common/thread.cpp IsInInterrupt)
+act_add_mistake_test(act_ao_freertos start_twice freertos_common/thread.cpp isStarted)
+act_add_mistake_test(act_ao_freertos stop_before_the_scheduler freertos_common/notification.cpp)
+act_add_mistake_test(act_ao_freertos stop_by_two_tasks freertos_common/thread.cpp isTheOnlyJoin)
+act_add_mistake_test(act_ao_freertos stop_from_the_handler freertos_common/thread.cpp isCurrent)
 
 act_add_refusal_tests(act_ao_freertos_refusal
     SOURCE

@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Dorian Benech <dorian.benech@allcircuits.com>
+#
+# SPDX-License-Identifier: LicenseRef-ALLCircuits-ACT-1.1
+
+# What idf.py writes next to the project
+sdkconfig
+sdkconfig.old
+dependencies.lock
+build/
+build-*/

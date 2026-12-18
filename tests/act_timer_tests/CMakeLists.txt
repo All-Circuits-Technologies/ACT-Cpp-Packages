@@ -69,11 +69,12 @@ act_add_mistake_test(act_timer_freertos timer_start_in_interrupt freertos/kernel
 act_add_mistake_test(act_timer_freertos timer_stop_in_critical_section freertos/kernel_state.hpp
     IsSectionHeldByTask
 )
-act_add_mistake_test(act_timer_freertos manager_start_in_interrupt freertos/thread.cpp
-    xPortIsInsideInterrupt
+act_add_mistake_test(act_timer_freertos manager_start_in_interrupt freertos_common/thread.cpp
+    IsInInterrupt
 )
-act_add_mistake_test(act_timer_freertos manager_start_twice freertos/thread.cpp isStarted)
-act_add_mistake_test(act_timer_freertos manager_stop_from_a_callback freertos/thread.cpp isCurrent)
+act_add_mistake_test(act_timer_freertos manager_start_twice freertos_common/thread.cpp isStarted)
+act_add_mistake_test(act_timer_freertos manager_stop_from_a_callback
+    freertos_common/thread.cpp isCurrent)
 act_add_mistake_test(act_timer_freertos manager_destroyed_before_its_timer abs_timer_manager.cpp
     "destroyed after its timers"
 )

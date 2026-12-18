@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Dorian Benech <dorian.benech@allcircuits.com>
+#
+# SPDX-License-Identifier: LicenseRef-ALLCircuits-ACT-1.1
+
+# What act_os needs: a notification of each task, beside the one of the project
+CONFIG_FREERTOS_TASK_NOTIFICATION_ARRAY_ENTRIES=2
+
+# The default tick, 10 ms, against which a wait must never end early
+CONFIG_FREERTOS_HZ=100
+
+# The checks keep both cores busy for a while, which is what they test
+CONFIG_ESP_TASK_WDT_INIT=n
+
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192

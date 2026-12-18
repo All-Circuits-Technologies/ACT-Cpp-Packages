@@ -68,7 +68,7 @@ act_add_freertos_mistakes(act_os_freertos_mistakes
     act_os_freertos
 )
 foreach(mistake IN ITEMS double_lock double_unlock unlock_never_locked)
-    act_add_mistake_test(act_os_freertos ${mistake} freertos/mutex.cpp)
+    act_add_mistake_test(act_os_freertos ${mistake} freertos_common/mutex.cpp)
 endforeach()
 act_add_mistake_test(act_os_freertos assert_fails freertos/mistakes.cpp "an assertion of the port")
 act_add_mistake_test(act_os_freertos lock_in_interrupt kernel_state.hpp xPortIsInsideInterrupt)
@@ -83,7 +83,7 @@ foreach(mistake IN ITEMS
     recursive_unlock_never_locked
     recursive_unlock_by_another
 )
-    act_add_mistake_test(act_os_freertos ${mistake} freertos/recursive_mutex.cpp)
+    act_add_mistake_test(act_os_freertos ${mistake} freertos_common/recursive_mutex.cpp)
 endforeach()
 foreach(mistake IN ITEMS
     critical_section_in_too_urgent_interrupt
@@ -97,21 +97,23 @@ foreach(mistake IN ITEMS
     notification_wait_before_the_scheduler
     notification_wait_in_interrupt
 )
-    act_add_mistake_test(act_os_freertos ${mistake} freertos/notification.cpp)
+    act_add_mistake_test(act_os_freertos ${mistake} freertos_common/notification.cpp)
 endforeach()
-act_add_mistake_test(act_os_freertos thread_join_before_the_scheduler freertos/notification.cpp)
+act_add_mistake_test(act_os_freertos thread_join_before_the_scheduler
+    freertos_common/notification.cpp)
 act_add_mistake_test(act_os_freertos thread_join_by_two_tasks
-    freertos/thread.cpp isTheOnlyJoin)
-act_add_mistake_test(act_os_freertos thread_join_itself freertos/thread.cpp isCurrent)
-act_add_mistake_test(act_os_freertos thread_join_never_started freertos/thread.cpp isStarted)
-act_add_mistake_test(act_os_freertos thread_priority_of_idle freertos/thread.cpp tskIDLE_PRIORITY)
+    freertos_common/thread.cpp isTheOnlyJoin)
+act_add_mistake_test(act_os_freertos thread_join_itself freertos_common/thread.cpp isCurrent)
+act_add_mistake_test(act_os_freertos thread_join_never_started freertos_common/thread.cpp isStarted)
+act_add_mistake_test(act_os_freertos thread_priority_of_idle
+    freertos_common/thread.cpp tskIDLE_PRIORITY)
 act_add_mistake_test(act_os_freertos thread_priority_too_high
-    freertos/thread.cpp configMAX_PRIORITIES)
+    freertos_common/thread.cpp configMAX_PRIORITIES)
 act_add_mistake_test(act_os_freertos thread_stack_too_small
-    freertos/thread.cpp configMINIMAL_STACK_SIZE)
+    freertos_common/thread.cpp configMINIMAL_STACK_SIZE)
 act_add_mistake_test(act_os_freertos thread_start_in_interrupt
-    freertos/thread.cpp xPortIsInsideInterrupt)
-act_add_mistake_test(act_os_freertos thread_start_twice freertos/thread.cpp isStarted)
+    freertos_common/thread.cpp IsInInterrupt)
+act_add_mistake_test(act_os_freertos thread_start_twice freertos_common/thread.cpp isStarted)
 
 act_add_refusal_tests(act_os_freertos_refusal
     SOURCE
