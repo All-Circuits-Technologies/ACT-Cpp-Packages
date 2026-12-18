@@ -7,6 +7,7 @@
  * @brief Makes the mistake given as argument in a task, which must stop the program on an assertion
  */
 
+#include "act_os/assert.hpp"
 #include "act_os/mutex.hpp"
 #include "act_os/recursive_mutex.hpp"
 
@@ -29,7 +30,12 @@ void MakeMistake(void *name)
     const std::string_view mistake = static_cast<const char *>(name);
     act::os::Mutex mutex;
     act::os::RecursiveMutex recursiveMutex;
-    if (mistake == "double_lock")
+    if (mistake == "assert_fails")
+    {
+        const bool isWrong = false;
+        ACT_OS_ASSERT(isWrong && "an assertion of the port");
+    }
+    else if (mistake == "double_lock")
     {
         mutex.lock();
         mutex.lock();
