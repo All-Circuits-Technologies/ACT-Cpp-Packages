@@ -91,6 +91,18 @@ inline void ExitKernelSection()
     taskEXIT_CRITICAL();
 }
 
+/** @brief Keep the other tasks of this core from running, for a few calls to the kernel */
+inline void SuspendTaskSwitch()
+{
+    vTaskSuspendAll();
+}
+
+/** @brief Let the tasks of SuspendTaskSwitch() run again, switching to one woken meanwhile */
+inline void ResumeTaskSwitch()
+{
+    xTaskResumeAll();
+}
+
 /**
  * @brief Create the static task of a thread
  *

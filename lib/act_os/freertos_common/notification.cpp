@@ -119,12 +119,12 @@ void Notification::notify()
 
     // No other task of this core runs between the flag and the give, which the waiter that sees the
     // flag waits for
-    vTaskSuspendAll();
+    SuspendTaskSwitch();
     if (TaskHandle_t waiter = SetPending(m_native); waiter != nullptr)
     {
         xTaskNotifyGiveIndexed(waiter, INDEX);
     }
-    xTaskResumeAll();
+    ResumeTaskSwitch();
 }
 
 void Notification::wait()
