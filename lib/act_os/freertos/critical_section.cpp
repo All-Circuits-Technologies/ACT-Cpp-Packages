@@ -25,7 +25,16 @@ namespace
         return xPortIsInsideInterrupt() == pdFALSE && IsSchedulerStarted();
     }
 
+    /** @brief The sections held by the running task */
+    // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): only it touches them
+    constinit UBaseType_t SECTIONS_IN_TASK_NB = 0;
+
 } // namespace
+
+bool IsSectionHeldByTask()
+{
+    return SECTIONS_IN_TASK_NB != 0;
+}
 
 void CriticalSection::lock()
 {
@@ -33,6 +42,7 @@ void CriticalSection::lock()
     if (IsInTask())
     {
         taskENTER_CRITICAL();
+        ++SECTIONS_IN_TASK_NB;
     }
     else
     {
@@ -58,6 +68,7 @@ void CriticalSection::unlock()
 
     if (IsInTask())
     {
+        --SECTIONS_IN_TASK_NB;
         taskEXIT_CRITICAL();
     }
     else

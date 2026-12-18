@@ -18,6 +18,11 @@
 #define configUSE_TIME_SLICING 1
 #define configTICK_RATE_HZ 1000
 #define configTICK_TYPE_WIDTH_IN_BITS TICK_TYPE_WIDTH_32_BITS
+/*
+ * 4096 ticks before the overflow of the count, which the tests pass in their first seconds. The
+ * POSIX port ignores the width above: its count has the 64 bits of a long
+ */
+#define configINITIAL_TICK_COUNT ((TickType_t)0 - 0x1000U)
 #define configMAX_PRIORITIES 6
 /* Only holds the data of the port: the stack the task runs on is the one of its pthread */
 #define configMINIMAL_STACK_SIZE 256

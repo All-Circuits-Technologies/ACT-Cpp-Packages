@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "act_os/clock.hpp"
 #include "act_os/critical_section.hpp"
 #include "act_os/mutex.hpp"
 #include "act_os/notification.hpp"
@@ -40,6 +41,13 @@ extern Thread &EARLY_THREAD;
 
 /** @brief Set by the body of EARLY_THREAD */
 extern constinit std::atomic<bool> IS_EARLY_THREAD_RUN;
+
+/** @brief What Clock::now() returned before the scheduler started */
+extern constinit Clock::time_point EARLY_TIME;
+
+/** @brief Whether the tick was masked before and after that reading */
+extern constinit bool IS_MASKED_BEFORE_EARLY_TIME;
+extern constinit bool IS_MASKED_AFTER_EARLY_TIME;
 
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 

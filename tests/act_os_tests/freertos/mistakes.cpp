@@ -22,6 +22,7 @@
 #include "task.h"
 
 #include <array>
+#include <mutex>
 #include <span>
 
 namespace
@@ -63,6 +64,34 @@ constexpr std::array MISTAKES{
                 []() {
                     Mutex mutex;
                     mutex.unlock();
+                }},
+    Mistake{.name = "lock_in_interrupt",
+            .make =
+                []() {
+                    Mutex mutex;
+                    act::os::RunAsInterrupt([&mutex]() { mutex.lock(); });
+                }},
+    Mistake{.name = "lock_in_critical_section",
+            .make =
+                []() {
+                    CriticalSection section;
+                    Mutex mutex;
+                    const std::lock_guard lock(section);
+                    mutex.lock();
+                }},
+    Mistake{.name = "try_lock_in_interrupt",
+            .make =
+                []() {
+                    Mutex mutex;
+                    act::os::RunAsInterrupt([&mutex]() { static_cast<void>(mutex.try_lock()); });
+                }},
+    Mistake{.name = "recursive_lock_in_critical_section",
+            .make =
+                []() {
+                    CriticalSection section;
+                    RecursiveMutex mutex;
+                    const std::lock_guard lock(section);
+                    mutex.lock();
                 }},
     Mistake{.name = "recursive_unlock_too_many",
             .make =

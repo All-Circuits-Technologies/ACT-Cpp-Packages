@@ -39,6 +39,7 @@ NativeMutex::~NativeMutex()
 
 void Mutex::lock()
 {
+    AssertMutexAllowed();
     if (!IsSchedulerStarted())
     {
         return;
@@ -53,6 +54,7 @@ void Mutex::lock()
 
 bool Mutex::try_lock()
 {
+    AssertMutexAllowed();
     return !IsSchedulerStarted() || xSemaphoreTake(GetHandleToTake(m_native), 0) == pdTRUE;
 }
 

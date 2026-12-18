@@ -41,6 +41,7 @@ endif()
 act_add_unit_test(act_stream_freertos_tests
     SOURCES
     ${common_sources}
+    ${act_os_tests_dir}/freertos/fake_interrupt.cpp
     ${act_os_tests_dir}/freertos/main.cpp
     ${act_os_tests_dir}/freertos/kernel_trace.cpp
     test_stream_freertos.cpp

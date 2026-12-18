@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "act_os/clock.hpp"
 #include "act_os_port/native_notification.hpp"
 
 namespace act::os
@@ -45,6 +46,14 @@ class Notification
 
     /** @brief Wait until notify() is called, or return at once if it was since the last wait */
     void wait();
+
+    /**
+     * @brief Wait as wait() does, but not after a deadline
+     * @param deadline A time of Clock. One already past returns at once
+     * @return true if notified, which then counts as a wait, false once Clock::now() has reached
+     *         the deadline
+     */
+    [[nodiscard]] bool waitUntil(Clock::time_point deadline);
 
     /* ## Data members */
   private:

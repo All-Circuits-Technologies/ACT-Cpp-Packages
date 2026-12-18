@@ -16,7 +16,9 @@ its OS and the body of the methods: a method that is missing or different in a p
 - **Mutex:** Mutual exclusion between threads, for `std::lock_guard`
 - **RecursiveMutex:** The same, but the thread that holds it can take it again
 - **CriticalSection:** Protects a few instructions, from an interrupt too under FreeRTOS
-- **Notification:** Wakes a thread that waits, from an interrupt too under FreeRTOS
+- **Notification:** Wakes a thread that waits, from an interrupt too under FreeRTOS, with a deadline
+  or without
+- **Clock:** A steady clock of `std::chrono`, in microseconds on every port
 - **Thread:** Runs a lambda that captures `this`, or a function
 - **ACT_OS_ASSERT:** The assertion of the port, for the checks of a library
 
@@ -83,6 +85,43 @@ m_notification.notify(); // In any other one, or in an interrupt
 - One thread at most waits on a `Notification`.
 - That thread may destroy the object once `wait()` has returned, if nobody else will notify it.
 - `notify()` is never called while a `CriticalSection` is held.
+
+`waitUntil()` waits in the same way, but not after a deadline, a time of `Clock`:
+
+```cpp
+using namespace std::chrono_literals;
+
+if (!m_notification.waitUntil(act::os::Clock::now() + 100ms))
+{
+    // The deadline came first
+}
+```
+
+It returns `true` when notified, `false` once `Clock::now()` has reached the deadline, and at once
+for a deadline already past. Its other rules are those of `wait()`.
+
+### Clock
+
+```cpp
+#include "act_os/clock.hpp"
+
+const act::os::Clock::time_point start = act::os::Clock::now();
+// ...
+const auto elapsed = act::os::Clock::now() - start; // act::os::Clock::duration
+```
+
+- It is a clock of `std::chrono`, so the durations and the literals of `std::chrono` work with it.
+- Its `duration` is `std::chrono::microseconds` on every port, a signed number of 64 bits: it does
+  not wrap in the life of a device.
+- Its zero is near the start of the program: the first use of the clock on Linux, the start of the
+  scheduler under FreeRTOS. It is not a date, nor the time of day: a change of the time of day does
+  not move it.
+- It never goes back.
+- `now()` can be called from any thread, and under FreeRTOS from an interrupt and before the
+  scheduler starts.
+- `Clock::PRECISION` is the step of `now()`: the real time is ahead of what it returns by less than
+  this. On Linux, a microsecond. Under FreeRTOS, the tick: a delay counted from `now()` and rounded
+  to the tick can be one tick shorter than asked, unless `PRECISION` is added to it.
 
 ### Thread
 
@@ -186,6 +225,10 @@ The kernel runs on one core: `configNUMBER_OF_CORES` is 1, its default value.
 `configTASK_NOTIFICATION_ARRAY_ENTRIES - 1`. The project must not use that one. The others are free,
 number 0 included.
 
+`configTICK_RATE_HZ` must divide 1000000, for `Clock` to count the ticks in microseconds. `Clock`
+extends the count of the kernel to 64 bits with the number of its overflows, whatever
+`configTICK_TYPE_WIDTH_IN_BITS` is, and counts from `configINITIAL_TICK_COUNT`.
+
 `act_os` calls `xPortIsInsideInterrupt()` to know if it runs in an interrupt. The ports of the kernel
 for the Cortex-M have it. With another one, such as the POSIX port, the project declares it in
 `FreeRTOSConfig.h`, as a C function without argument that returns a `BaseType_t`, and defines it to
@@ -202,8 +245,9 @@ What it guarantees:
   first use. That of a thread is in the object too, except its stack.
 - Before the scheduler starts, `lock()` and `unlock()` do nothing and `try_lock()` returns true.
 - A task that holds a mutex is raised to the priority of the highest one that waits for it.
-- A `CriticalSection` and `Notification::notify()` can be used before the scheduler starts and in an
-  interrupt, if its priority allows calls to the kernel. They leave the interrupts as they were.
+- A `CriticalSection`, `Notification::notify()` and `Clock::now()` can be used before the scheduler
+  starts and in an interrupt, if its priority allows calls to the kernel. They leave the interrupts
+  as they were.
 - `notify()` in an interrupt asks for a switch to the task it wakes, if it is more urgent.
 - A `Thread` can be started before the scheduler or after. Before, the kernel leaves the interrupts
   masked until the scheduler starts, so it comes last in `main`.
@@ -216,6 +260,8 @@ RAM on a Cortex-M4:
 | `CriticalSection` | 8     |
 | `Notification`    | 16    |
 | `Thread`          | 120   |
+
+`Clock` has no object: it shares one critical section of 8 bytes with every caller.
 
 88 bytes of a `Thread` are those of the kernel, with the configuration of
 [`tests/embedded/`](../../tests/embedded/). Its stack is not counted.
@@ -236,9 +282,11 @@ A port can live in the repository of the project. It is a library target that:
   `act_os_port/native_notification.hpp` for `act::os::NativeNotification`
 - gives in the same way `act_os_port/native_thread.hpp` for `act::os::NativeThread`, and
   `act_os_port/thread_config.hpp` for `act::os::ThreadConfig`, whose first field is `name`
+- gives `act_os_port/native_clock.hpp` for `act::os::NativeClock`, with its constant `PRECISION`, a
+  `std::chrono::microseconds`
 - gives `act_os_port/native_assert.hpp`, which defines the macro `ACT_OS_ASSERT(condition)`
 - defines the methods of `act::os::Mutex`, `act::os::RecursiveMutex`, `act::os::CriticalSection`,
-  `act::os::Notification` and `act::os::Thread`
+  `act::os::Notification`, `act::os::Thread` and `act::os::Clock`
 - links `act_foundation` for its users too
 - exposes to its users the `include/` directory of `act_os` and the one that holds `act_os_port/`
 
@@ -252,7 +300,8 @@ A port can live in the repository of the project. It is a library target that:
 | Giving it back without holding it, or more times than taken           | `assert()`                   | `configASSERT`              |
 | Taking it before the scheduler starts, giving it back after           | -                            | `configASSERT`              |
 | Calling `lock()` while the scheduler is suspended, even if it is free | -                            | `configASSERT`              |
-| Taking it in an interrupt                                             | -                            | `configASSERT` on Cortex-M4 |
+| Taking it in an interrupt                                             | -                            | `configASSERT`              |
+| Taking it while the task holds a `CriticalSection`                    | Not detected                 | `configASSERT`              |
 | Destroying it while a thread holds it                                 | Not detected                 | Not detected                |
 | Taking a `CriticalSection` twice                                      | `assert()`                   | `configASSERT`              |
 | Giving it back without holding it                                     | `assert()`                   | `configASSERT`              |

@@ -31,4 +31,23 @@ inline bool IsSchedulerStarted()
     return xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED;
 }
 
+/**
+ * @brief Tell if the running task holds a CriticalSection
+ *
+ * On one core, no other task runs while one holds it. Those taken in an interrupt or before the
+ * scheduler starts are not counted.
+ */
+bool IsSectionHeldByTask();
+
+/**
+ * @brief Check that the caller may take a mutex: not in an interrupt, nor in a CriticalSection
+ *
+ * The kernel only detects the first one on some ports.
+ */
+inline void AssertMutexAllowed()
+{
+    configASSERT(xPortIsInsideInterrupt() == pdFALSE);
+    configASSERT(!IsSectionHeldByTask());
+}
+
 } // namespace act::os
