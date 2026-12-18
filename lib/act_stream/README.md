@@ -103,7 +103,7 @@ When a callback emits again on the same stream, everyone gets the new value firs
 | `StateStream` | Get the new value only, so everyone ends on the last one, that of `value()` |
 
 A stream destroyed before its subscriptions leaves them empty. Destroying it from one of its own
-callbacks is an `assert()`.
+callbacks is an assertion of the port, `ACT_OS_ASSERT`.
 
 ## Callbacks
 
@@ -153,8 +153,8 @@ posts a message to another thread is always safe.
   anything else of a stream.
 - A stream can be used before the scheduler starts.
 - The callbacks run on the stack of the task that emits.
-- The `assert()` of newlib links `printf` and the heap, unless the project gives its own
-  `__assert_func()` or defines `NDEBUG`.
+- A mistake of the caller is a `configASSERT`, even with `NDEBUG`. Nothing of the C library is
+  pulled for it, its heap neither.
 
 RAM on a Cortex-M4, with the FreeRTOS configuration of [`tests/embedded/`](../../tests/embedded/):
 

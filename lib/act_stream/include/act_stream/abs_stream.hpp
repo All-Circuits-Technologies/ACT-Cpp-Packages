@@ -4,11 +4,11 @@
 
 #pragma once
 
+#include "act_os/assert.hpp"
 #include "act_os/recursive_mutex.hpp"
 #include "act_stream/stream_callback.hpp"
 #include "act_stream/stream_subscription.hpp"
 
-#include <cassert>
 #include <cstdint>
 #include <mutex>
 #include <type_traits>
@@ -87,7 +87,7 @@ class AbsStream
     ~AbsStream()
     {
         const std::lock_guard lock(m_lock);
-        assert((m_frames == nullptr) && "a stream is not destroyed from its own callback");
+        ACT_OS_ASSERT((m_frames == nullptr) && "a stream is not destroyed from its own callback");
         StreamSubscription<T> *node = m_head;
         while (node != nullptr)
         {
