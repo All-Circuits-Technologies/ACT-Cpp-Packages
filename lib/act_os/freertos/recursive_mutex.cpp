@@ -18,6 +18,7 @@ namespace act::os
 
 void RecursiveMutex::lock()
 {
+    AssertMutexAllowed();
     if (!IsSchedulerStarted())
     {
         return;

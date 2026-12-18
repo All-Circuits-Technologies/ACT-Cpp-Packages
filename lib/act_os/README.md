@@ -300,7 +300,8 @@ A port can live in the repository of the project. It is a library target that:
 | Giving it back without holding it, or more times than taken           | `assert()`                   | `configASSERT`              |
 | Taking it before the scheduler starts, giving it back after           | -                            | `configASSERT`              |
 | Calling `lock()` while the scheduler is suspended, even if it is free | -                            | `configASSERT`              |
-| Taking it in an interrupt                                             | -                            | `configASSERT` on Cortex-M4 |
+| Taking it in an interrupt                                             | -                            | `configASSERT`              |
+| Taking it while the task holds a `CriticalSection`                    | Not detected                 | `configASSERT`              |
 | Destroying it while a thread holds it                                 | Not detected                 | Not detected                |
 | Taking a `CriticalSection` twice                                      | `assert()`                   | `configASSERT`              |
 | Giving it back without holding it                                     | `assert()`                   | `configASSERT`              |

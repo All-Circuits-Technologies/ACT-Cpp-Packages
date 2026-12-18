@@ -71,6 +71,13 @@ foreach(mistake IN ITEMS double_lock double_unlock unlock_never_locked)
     act_add_mistake_test(act_os_freertos ${mistake} freertos/mutex.cpp)
 endforeach()
 act_add_mistake_test(act_os_freertos assert_fails freertos/mistakes.cpp "an assertion of the port")
+act_add_mistake_test(act_os_freertos lock_in_interrupt kernel_state.hpp xPortIsInsideInterrupt)
+act_add_mistake_test(act_os_freertos try_lock_in_interrupt
+    kernel_state.hpp xPortIsInsideInterrupt)
+act_add_mistake_test(act_os_freertos lock_in_critical_section
+    kernel_state.hpp IsSectionHeldByTask)
+act_add_mistake_test(act_os_freertos recursive_lock_in_critical_section
+    kernel_state.hpp IsSectionHeldByTask)
 foreach(mistake IN ITEMS
     recursive_unlock_too_many
     recursive_unlock_never_locked
