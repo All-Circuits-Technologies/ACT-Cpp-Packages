@@ -112,14 +112,16 @@ A port can live in the repository of the project. It is a library target that:
 
 | Mistake                                                               | `act_os_std`                 | `act_os_freertos`           |
 | --------------------------------------------------------------------- | ---------------------------- | --------------------------- |
-| Taking a mutex twice in the same thread                               | Not detected, usually blocks | `configASSERT`              |
-| Giving it back without holding it                                     | Not detected                 | `configASSERT`              |
+| Taking a mutex twice in the same thread                               | `assert()`                   | `configASSERT`              |
+| Giving it back without holding it                                     | `assert()`                   | `configASSERT`              |
 | Taking it before the scheduler starts, giving it back after           | -                            | `configASSERT`              |
 | Calling `lock()` while the scheduler is suspended, even if it is free | -                            | `configASSERT`              |
 | Taking it in an interrupt                                             | -                            | `configASSERT` on Cortex-M4 |
 | Destroying it while a thread holds it                                 | Not detected                 | Not detected                |
 
-A FreeRTOS project that does not define `configASSERT` detects none of them.
+For `std::mutex`, the first two are undefined behaviour: the Linux port remembers the thread that
+holds the mutex to turn them into an `assert()`. A build with `NDEBUG` detects none of them, nor a
+FreeRTOS project that does not define `configASSERT`.
 
 ## License
 

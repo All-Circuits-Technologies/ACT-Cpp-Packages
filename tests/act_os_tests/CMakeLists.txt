@@ -13,6 +13,7 @@ endif()
 act_add_unit_test(act_os_tests
     SOURCES
     test_mutex.cpp
+    test_mutex_linux.cpp
     LIBS
     ${linux_port}
 )
