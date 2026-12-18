@@ -14,8 +14,8 @@
  * The reboot is never asked: only its initial state is checked.
  */
 
-#include "act_logger/services/logger_manager.hpp"
 #include "act_system/abs_system_manager.hpp"
+#include "act_test_common/recording_logger.hpp"
 
 #include <cstdio>
 #include <memory>
@@ -124,14 +124,12 @@ namespace
       protected:
         void SetUp() override
         {
-            // The manager creates its sub-logger at construction, which needs an initialized parent
-            ASSERT_TRUE(m_loggerManager.init());
-            m_manager = std::make_unique<FakeSystemManager>(m_loggerManager);
+            m_manager = std::make_unique<FakeSystemManager>(m_logger.logger());
         }
 
-        [[nodiscard]] act::logger::LoggerManager &getLoggerManager()
+        [[nodiscard]] const act::logger::Logger &getLogger()
         {
-            return m_loggerManager;
+            return m_logger.logger();
         }
 
         [[nodiscard]] FakeSystemManager &getManager() const
@@ -140,7 +138,7 @@ namespace
         }
 
       private:
-        act::logger::LoggerManager m_loggerManager;
+        act::tests::RecordingLogger m_logger;
         std::unique_ptr<FakeSystemManager> m_manager;
     };
 
@@ -158,7 +156,7 @@ namespace
     {
         std::ostringstream output;
 
-        getManager().callCommand("do something", output, getLoggerManager());
+        getManager().callCommand("do something", output, getLogger());
 
         EXPECT_EQ(getManager().getLastCommand(), "do something");
     }
@@ -169,7 +167,7 @@ namespace
         getManager().setCommandResult("first line\nsecond line\n", exitCode);
         std::ostringstream output;
 
-        EXPECT_EQ(getManager().callCommand("cmd", output, getLoggerManager()), exitCode);
+        EXPECT_EQ(getManager().callCommand("cmd", output, getLogger()), exitCode);
         EXPECT_EQ(output.str(), "first line\nsecond line\n");
         EXPECT_EQ(getManager().getClosedPipeCount(), 1);
     }
@@ -182,7 +180,7 @@ namespace
         getManager().setCommandResult(expectedOutput, 0);
         std::ostringstream output;
 
-        EXPECT_EQ(getManager().callCommand("cmd", output, getLoggerManager()), 0);
+        EXPECT_EQ(getManager().callCommand("cmd", output, getLogger()), 0);
         EXPECT_EQ(output.str(), expectedOutput);
     }
 
@@ -191,7 +189,7 @@ namespace
         getManager().setCommandResult("", 0);
         std::ostringstream output;
 
-        EXPECT_EQ(getManager().callCommand("cmd", output, getLoggerManager()), 0);
+        EXPECT_EQ(getManager().callCommand("cmd", output, getLogger()), 0);
         EXPECT_TRUE(output.str().empty());
     }
 
@@ -200,7 +198,7 @@ namespace
         std::ostringstream output;
         const std::vector<std::string> cmdParts{"cmd", "--flag", "value"};
 
-        getManager().callCommand(cmdParts, output, getLoggerManager());
+        getManager().callCommand(cmdParts, output, getLogger());
 
         EXPECT_EQ(getManager().getLastCommand(), "cmd --flag value");
     }
@@ -210,7 +208,7 @@ namespace
         getManager().setPipeBehavior(FakeSystemManager::PipeBehavior::RETURN_NULL);
         std::ostringstream output;
 
-        EXPECT_EQ(getManager().callCommand("cmd", output, getLoggerManager()), -1);
+        EXPECT_EQ(getManager().callCommand("cmd", output, getLogger()), -1);
         EXPECT_TRUE(output.str().empty());
         EXPECT_EQ(getManager().getClosedPipeCount(), 0);
     }
@@ -220,7 +218,7 @@ namespace
         getManager().setPipeBehavior(FakeSystemManager::PipeBehavior::THROW);
         std::ostringstream output;
 
-        EXPECT_EQ(getManager().callCommand("cmd", output, getLoggerManager()), -1);
+        EXPECT_EQ(getManager().callCommand("cmd", output, getLogger()), -1);
         EXPECT_EQ(getManager().getClosedPipeCount(), 0);
     }
 

@@ -5,18 +5,13 @@
 #pragma once
 
 #include "act_foundation/services/abs_manager.hpp"
+#include "act_logger/logger.hpp"
 #include "act_threading/types/reusable_thread_result.hpp"
 
 #include <cstdio>
-#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
-
-namespace act::foundation
-{
-class AbsLogger;
-} // namespace act::foundation
 
 namespace act::threading
 {
@@ -37,9 +32,9 @@ class AbsSystemManager : public act::foundation::AbsManager
   public:
     /**
      * @brief Constructor
-     * @param parentLogger Parent logger used to create this manager's sub-logger
+     * @param parentLogger Parent of this manager's logger; must outlive the manager
      */
-    explicit AbsSystemManager(act::foundation::AbsLogger &parentLogger);
+    explicit AbsSystemManager(const act::logger::Logger &parentLogger);
 
     /** @brief Destructor */
     ~AbsSystemManager() override;
@@ -79,7 +74,7 @@ class AbsSystemManager : public act::foundation::AbsManager
      */
     int callCommand(const std::string &cmd,
                     std::ostream &output,
-                    const act::foundation::AbsLogger &logger);
+                    const act::logger::Logger &logger);
 
     /**
      * @brief Call a system command with arguments and capture its output
@@ -93,7 +88,7 @@ class AbsSystemManager : public act::foundation::AbsManager
      */
     int callCommand(const std::vector<std::string> &cmdParts,
                     std::ostream &output,
-                    const act::foundation::AbsLogger &logger);
+                    const act::logger::Logger &logger);
 
     /**
      * @brief Escape a command argument, so that a POSIX shell reads it as one word, as is
@@ -170,8 +165,8 @@ class AbsSystemManager : public act::foundation::AbsManager
     static constexpr std::string_view DOUBLE_QUOTED_SPECIAL_CHARS = "\"\\$`";
 
   private:
-    /** @brief Logger helper */
-    std::shared_ptr<act::foundation::AbsLogger> m_logger;
+    /** @brief Logger of this manager; the destructor joins the reboot thread, which uses it */
+    act::logger::Logger m_logger;
 
     /** @brief Whether a reboot has been asked */
     bool m_rebootAsked = false;

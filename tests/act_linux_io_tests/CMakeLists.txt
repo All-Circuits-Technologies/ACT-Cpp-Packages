@@ -14,4 +14,5 @@ act_add_unit_test(act_linux_io_tests
     test_simple_led_trigger_config.cpp
     LIBS
     act_linux_io
+    act_test_common
 )

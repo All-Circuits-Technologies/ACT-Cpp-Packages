@@ -4,13 +4,13 @@
 
 #include "act_system/win/win_system_critical_section.hpp"
 
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_logger/logger.hpp"
 
 namespace act::system
 {
 
 WinSystemCriticalSection::WinSystemCriticalSection(const char *slug,
-                                                   const act::foundation::AbsLogger &logger)
+                                                   const act::logger::Logger &logger)
     : AbsSystemCriticalSection(slug, logger)
 {
     const std::string mutexName = std::string("Global\\") + slug;

@@ -17,6 +17,7 @@
  */
 
 #include "act_archive/reader/archive_reader.hpp"
+#include "act_logger/logger.hpp"
 #include "act_test_common/recording_logger.hpp"
 #include "raw_archive_builder.hpp"
 #include "zip_fixtures.hpp"
@@ -59,7 +60,7 @@ namespace
     /** @brief Open an archive and read all its entries, std::nullopt if any step fails */
     std::optional<std::vector<ArchiveEntry>> Read(const std::string &data,
                                                   const ArchiveReaderOptions &options,
-                                                  const RecordingLogger &logger)
+                                                  const act::logger::Logger &logger)
     {
         std::unique_ptr<ArchiveReader> reader =
             ArchiveReader::OpenFromMemory(data, options, logger);
@@ -76,7 +77,7 @@ namespace
                                                   const ArchiveReaderOptions &options = ZIP_ONLY)
     {
         const RecordingLogger logger;
-        return Read(data, options, logger);
+        return Read(data, options, logger.logger());
     }
 
     /**
@@ -84,7 +85,7 @@ namespace
      * @note The reader keeps a reference to the data: a temporary must not compile
      */
     template <typename Data>
-    concept CanOpenFromMemory = requires(Data &&data, const RecordingLogger &logger) {
+    concept CanOpenFromMemory = requires(Data &&data, const act::logger::Logger &logger) {
         ArchiveReader::OpenFromMemory(std::forward<Data>(data), ZIP_ONLY, logger);
     };
 
@@ -201,7 +202,7 @@ namespace
         const std::string data = ZipFixtures::ToString(ZipFixtures::INFO_ZIP_BYTES);
         const RecordingLogger logger;
 
-        EXPECT_TRUE(ArchiveReader::OpenFromMemory(data, {}, logger) == nullptr);
+        EXPECT_TRUE(ArchiveReader::OpenFromMemory(data, {}, logger.logger()) == nullptr);
         EXPECT_TRUE(logger.contains(LogsLevel::WARNING, "no archive format"));
     }
 
@@ -210,7 +211,7 @@ namespace
         const std::string data = ZipFixtures::ToString(ZipFixtures::INFO_ZIP_BYTES);
         const RecordingLogger logger;
         std::unique_ptr<ArchiveReader> reader =
-            ArchiveReader::OpenFromMemory(data, ZIP_ONLY, logger);
+            ArchiveReader::OpenFromMemory(data, ZIP_ONLY, logger.logger());
         ASSERT_NE(reader, nullptr);
 
         EXPECT_TRUE(reader->readAllEntries().has_value());
@@ -224,7 +225,8 @@ namespace
         ArchiveReaderOptions options = ZIP_ONLY;
         options.limits.maxEntryCount = 1;
         const RecordingLogger logger;
-        std::unique_ptr<ArchiveReader> reader = ArchiveReader::OpenFromMemory(zip, options, logger);
+        std::unique_ptr<ArchiveReader> reader =
+            ArchiveReader::OpenFromMemory(zip, options, logger.logger());
         ASSERT_NE(reader, nullptr);
 
         EXPECT_FALSE(reader->readAllEntries().has_value());
@@ -239,7 +241,8 @@ namespace
         ArchiveReaderOptions options = ZIP_ONLY;
         options.limits.maxEntrySize = KIBIBYTE;
         const RecordingLogger logger;
-        std::unique_ptr<ArchiveReader> reader = ArchiveReader::OpenFromMemory(zip, options, logger);
+        std::unique_ptr<ArchiveReader> reader =
+            ArchiveReader::OpenFromMemory(zip, options, logger.logger());
         ASSERT_NE(reader, nullptr);
 
         EXPECT_FALSE(reader->readAllEntries().has_value());
@@ -257,7 +260,7 @@ namespace
         const std::string data = ZipFixtures::ToString(ZipFixtures::INFO_ZIP_BYTES);
         const RecordingLogger logger;
         std::unique_ptr<ArchiveReader> reader =
-            ArchiveReader::OpenFromMemory(data, ZIP_ONLY, logger);
+            ArchiveReader::OpenFromMemory(data, ZIP_ONLY, logger.logger());
         ASSERT_NE(reader, nullptr);
 
         EXPECT_TRUE(reader->getRejectionReason().empty());
@@ -272,8 +275,8 @@ namespace
         const std::string garbage(300, 'x');
         const RecordingLogger logger;
 
-        EXPECT_EQ(ArchiveReader::OpenFromMemory(tar, ZIP_ONLY, logger), nullptr);
-        EXPECT_EQ(ArchiveReader::OpenFromMemory(garbage, ZIP_ONLY, logger), nullptr);
+        EXPECT_EQ(ArchiveReader::OpenFromMemory(tar, ZIP_ONLY, logger.logger()), nullptr);
+        EXPECT_EQ(ArchiveReader::OpenFromMemory(garbage, ZIP_ONLY, logger.logger()), nullptr);
         EXPECT_TRUE(logger.contains(LogsLevel::WARNING, "unknown format or damaged archive"));
     }
 
@@ -285,7 +288,7 @@ namespace
         {
             ArchiveReaderOptions options = ZIP_ONLY;
             options.limits.maxEntryCount = 1;
-            reader = ArchiveReader::OpenFromMemory(data, options, logger);
+            reader = ArchiveReader::OpenFromMemory(data, options, logger.logger());
         }
         ASSERT_NE(reader, nullptr);
 
@@ -324,7 +327,7 @@ namespace
             const std::string zip = RawArchiveBuilder().addFile(path, "x").build();
             const RecordingLogger logger;
 
-            EXPECT_FALSE(Read(zip, ZIP_ONLY, logger).has_value()) << path;
+            EXPECT_FALSE(Read(zip, ZIP_ONLY, logger.logger()).has_value()) << path;
             EXPECT_TRUE(logger.contains(LogsLevel::WARNING, "not safe")) << path;
         }
     }
@@ -335,7 +338,7 @@ namespace
             RawArchiveBuilder().addFile("evil\n[ERROR] forged line.txt", "x").build();
         const RecordingLogger logger;
 
-        EXPECT_FALSE(Read(zip, ZIP_ONLY, logger).has_value());
+        EXPECT_FALSE(Read(zip, ZIP_ONLY, logger.logger()).has_value());
         EXPECT_TRUE(
             logger.contains(LogsLevel::WARNING, "'evil\\x0A[ERROR] forged line.txt' is not safe"));
         for (const RecordingLogger::Entry &entry : logger.getEntries())
@@ -389,7 +392,7 @@ namespace
         const std::string zip = RawArchiveBuilder().addSymlink("link", "/etc/passwd").build();
         const RecordingLogger logger;
 
-        EXPECT_FALSE(Read(zip, ZIP_ONLY, logger).has_value());
+        EXPECT_FALSE(Read(zip, ZIP_ONLY, logger.logger()).has_value());
         EXPECT_TRUE(logger.contains(LogsLevel::WARNING, "neither a file nor a directory"));
     }
 
@@ -398,7 +401,7 @@ namespace
         const std::string zip = ZipFixtures::ToString(ZipFixtures::ENCRYPTED_BYTES);
         const RecordingLogger logger;
 
-        EXPECT_FALSE(Read(zip, ZIP_ONLY, logger).has_value());
+        EXPECT_FALSE(Read(zip, ZIP_ONLY, logger.logger()).has_value());
         EXPECT_TRUE(logger.contains(LogsLevel::WARNING, "'secret.txt' is encrypted"));
     }
 
@@ -423,7 +426,7 @@ namespace
         const RecordingLogger logger;
 
         ASSERT_LT(zip.size(), 2 * KIBIBYTE);
-        EXPECT_FALSE(Read(zip, options, logger).has_value());
+        EXPECT_FALSE(Read(zip, options, logger.logger()).has_value());
         EXPECT_TRUE(logger.contains(LogsLevel::WARNING, "exceeds 1024 bytes (announced size)"));
     }
 
@@ -435,7 +438,7 @@ namespace
         options.limits.maxEntrySize = KIBIBYTE;
         const RecordingLogger logger;
 
-        EXPECT_FALSE(Read(zip, options, logger).has_value());
+        EXPECT_FALSE(Read(zip, options, logger.logger()).has_value());
         EXPECT_TRUE(logger.contains(LogsLevel::WARNING, "exceeds 1024 bytes"));
         EXPECT_FALSE(logger.contains(LogsLevel::WARNING, "announced size"));
     }
@@ -445,7 +448,7 @@ namespace
         const std::string zip = ZipFixtures::ToString(ZipFixtures::UNDERSTATED_SIZE_BYTES);
         const RecordingLogger logger;
 
-        EXPECT_FALSE(Read(zip, ZIP_ONLY, logger).has_value());
+        EXPECT_FALSE(Read(zip, ZIP_ONLY, logger.logger()).has_value());
         EXPECT_TRUE(logger.contains(LogsLevel::WARNING, "wrong size"));
         ASSERT_FALSE(logger.getEntries().empty());
         // The libarchive message ends with a line feed, removed
@@ -464,7 +467,7 @@ namespace
         options.limits.maxTotalSize = 2 * KIBIBYTE;
         EXPECT_TRUE(Read(zip, options).has_value());
         options.limits.maxTotalSize = 2 * KIBIBYTE - 1;
-        EXPECT_FALSE(Read(zip, options, logger).has_value());
+        EXPECT_FALSE(Read(zip, options, logger.logger()).has_value());
         EXPECT_TRUE(logger.contains(LogsLevel::WARNING, "bytes together (announced size)"));
     }
 
@@ -478,7 +481,7 @@ namespace
         options.limits.maxTotalSize = KIBIBYTE;
         const RecordingLogger logger;
 
-        EXPECT_FALSE(Read(zip, options, logger).has_value());
+        EXPECT_FALSE(Read(zip, options, logger.logger()).has_value());
         EXPECT_TRUE(logger.contains(LogsLevel::WARNING, "exceed 1024 bytes together"));
         EXPECT_FALSE(logger.contains(LogsLevel::WARNING, "announced size"));
     }

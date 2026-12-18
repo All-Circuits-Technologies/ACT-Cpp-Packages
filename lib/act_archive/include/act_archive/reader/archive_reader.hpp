@@ -13,10 +13,10 @@
 #include <string>
 #include <vector>
 
-namespace act::foundation
+namespace act::logger
 {
-class AbsLogger;
-} // namespace act::foundation
+class Logger;
+} // namespace act::logger
 
 namespace act::archive
 {
@@ -56,7 +56,7 @@ class ArchiveReader : private act::foundation::NotCopiableNotMovable
     [[nodiscard]] static std::unique_ptr<ArchiveReader> OpenFromMemory(
         const std::string &data,
         const ArchiveReaderOptions &options,
-        const act::foundation::AbsLogger &logger);
+        const act::logger::Logger &logger);
 
     /**
      * @brief Forbid opening a temporary: the reader keeps a reference to the data, which would
@@ -64,7 +64,7 @@ class ArchiveReader : private act::foundation::NotCopiableNotMovable
      */
     static std::unique_ptr<ArchiveReader> OpenFromMemory(std::string &&data,
                                                          const ArchiveReaderOptions &options,
-                                                         const act::foundation::AbsLogger &logger) =
+                                                         const act::logger::Logger &logger) =
         delete;
 
   public:

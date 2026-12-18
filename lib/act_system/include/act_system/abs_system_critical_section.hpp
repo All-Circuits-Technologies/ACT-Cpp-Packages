@@ -8,10 +8,10 @@
 
 #include <string>
 
-namespace act::foundation
+namespace act::logger
 {
-class AbsLogger;
-} // namespace act::foundation
+class Logger;
+} // namespace act::logger
 
 namespace act::system
 {
@@ -29,11 +29,10 @@ class AbsSystemCriticalSection : private act::foundation::NotCopiableNotMovable
     /**
      * @brief Create a system-wide critical section
      * @param slug Critical section identifier to reuse in other processes
-     * @param logger Logger instance
+     * @param logger Logger instance; must outlive the critical section
      * @note Created critical section is not auto-entered, you must enter it.
      */
-    explicit AbsSystemCriticalSection(const std::string &slug,
-                                      const act::foundation::AbsLogger &logger)
+    explicit AbsSystemCriticalSection(const std::string &slug, const act::logger::Logger &logger)
         : AbsSystemCriticalSection(slug.c_str(), logger)
     {
     }
@@ -41,11 +40,10 @@ class AbsSystemCriticalSection : private act::foundation::NotCopiableNotMovable
     /**
      * @brief Create a system-wide critical section
      * @param slug Critical section identifier to reuse in other processes
-     * @param logger Logger instance
+     * @param logger Logger instance; must outlive the critical section
      * @note Created critical section is not auto-entered, you must enter it.
      */
-    explicit AbsSystemCriticalSection(const char * /*slug*/,
-                                      const act::foundation::AbsLogger &logger)
+    explicit AbsSystemCriticalSection(const char * /*slug*/, const act::logger::Logger &logger)
         : m_logger(logger)
     {
     }
@@ -62,7 +60,7 @@ class AbsSystemCriticalSection : private act::foundation::NotCopiableNotMovable
 
   protected:
     /** @brief Logger instance */
-    const act::foundation::AbsLogger &m_logger;
+    const act::logger::Logger &m_logger;
 };
 
 } // namespace act::system

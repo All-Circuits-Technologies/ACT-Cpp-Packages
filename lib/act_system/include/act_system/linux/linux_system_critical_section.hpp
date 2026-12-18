@@ -21,10 +21,9 @@ class LinuxSystemCriticalSection : public AbsSystemCriticalSection
     /**
      * @brief Create a system-wide critical section
      * @param slug Critical section identifier to reuse in other processes
-     * @param logger Logger instance
+     * @param logger Logger instance; must outlive the critical section
      */
-    explicit LinuxSystemCriticalSection(const std::string &slug,
-                                        const act::foundation::AbsLogger &logger)
+    explicit LinuxSystemCriticalSection(const std::string &slug, const act::logger::Logger &logger)
         : LinuxSystemCriticalSection(slug.c_str(), logger)
     {
     }
@@ -32,9 +31,9 @@ class LinuxSystemCriticalSection : public AbsSystemCriticalSection
     /**
      * @brief Create a system-wide critical section
      * @param slug Critical section identifier to reuse in other processes
-     * @param logger Logger instance
+     * @param logger Logger instance; must outlive the critical section
      */
-    explicit LinuxSystemCriticalSection(const char *slug, const act::foundation::AbsLogger &logger);
+    explicit LinuxSystemCriticalSection(const char *slug, const act::logger::Logger &logger);
 
     /** @brief Release the lock file file descriptor */
     ~LinuxSystemCriticalSection() override;

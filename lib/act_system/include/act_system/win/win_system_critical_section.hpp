@@ -23,10 +23,9 @@ class WinSystemCriticalSection : public AbsSystemCriticalSection
     /**
      * @brief Create a system-wide critical section
      * @param slug Critical section identifier to reuse in other processes
-     * @param logger Logger instance
+     * @param logger Logger instance; must outlive the critical section
      */
-    explicit WinSystemCriticalSection(const std::string &slug,
-                                      const act::foundation::AbsLogger &logger)
+    explicit WinSystemCriticalSection(const std::string &slug, const act::logger::Logger &logger)
         : WinSystemCriticalSection(slug.c_str(), logger)
     {
     }
@@ -34,9 +33,9 @@ class WinSystemCriticalSection : public AbsSystemCriticalSection
     /**
      * @brief Create a system-wide critical section
      * @param slug Critical section identifier to reuse in other processes
-     * @param logger Logger instance
+     * @param logger Logger instance; must outlive the critical section
      */
-    explicit WinSystemCriticalSection(const char *slug, const act::foundation::AbsLogger &logger);
+    explicit WinSystemCriticalSection(const char *slug, const act::logger::Logger &logger);
 
     /** @brief Close the Windows mutex handle */
     ~WinSystemCriticalSection() override;

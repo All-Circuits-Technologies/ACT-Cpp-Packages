@@ -4,8 +4,7 @@
 
 #pragma once
 
-#include "act_foundation/logger/abs_logger.hpp"
-
+#include <exception>
 #include <utility>
 
 namespace act::foundation
@@ -15,8 +14,10 @@ namespace act::foundation
  * @brief Object executing a function when going out of scope
  *
  * @note C++23 appears to have such thing named std::experimental::scope_exit
+ * @tparam F The type of the function
+ * @tparam L The type of the logger: any one whose errorStream() gives a stream
  */
-template <typename F>
+template <typename F, typename L>
 class Finally
 {
     /* ## Types */
@@ -31,7 +32,7 @@ class Finally
      *       @p logger. Any other exception leaves the destructor, which is noexcept, so the
      *       program terminates.
      */
-    explicit Finally(F &&func, act::foundation::AbsLogger &logger)
+    explicit Finally(F &&func, L &logger)
         : m_enabled(true),
           m_func(std::forward<F>(func)),
           m_logger(logger)
@@ -90,7 +91,7 @@ class Finally
     /**
      * @brief Logger
      */
-    act::foundation::AbsLogger &m_logger;
+    L &m_logger;
 };
 
 } // namespace act::foundation

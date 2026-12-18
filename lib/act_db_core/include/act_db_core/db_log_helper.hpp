@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "act_logger/helpers/logger_helper.hpp"
+#include "act_logger/logger.hpp"
 
 #include <exception>
 
@@ -14,7 +14,7 @@
 /**
  * @brief Macros to help handling database not opened and exceptions
  * @param caller The caller function name
- * @param logger A pointer to the logger helper to use
+ * @param logger A pointer to the logger to use
  * @param xxx The value to return in case of error
  */
 #define XXX_IF_NO_DB(caller, logger, xxx)                                                          \
@@ -29,7 +29,7 @@
  * @brief Macros to help handling database exceptions
  * @param name The name of the operation being performed
  * @param cmd The command to execute
- * @param logger A pointer to the logger helper to use
+ * @param logger A pointer to the logger to use
  * @param xxx The value to return in case of error
  */
 #define XXX_IF_THROW(name, cmd, logger, xxx)                                                       \
@@ -46,14 +46,14 @@
 /**
  * @brief Macros shortcuts to return false if database not opened
  * @param caller The caller function name
- * @param logger A pointer to the logger helper to use
+ * @param logger A pointer to the logger to use
  */
 #define FALSE_IF_NO_DB(caller, logger) XXX_IF_NO_DB(caller, logger, false);
 
 /**
  * @brief Macros shortcuts to return false upon exception
  * @param name The name of the operation being performed
- * @param logger A pointer to the logger helper to use
+ * @param logger A pointer to the logger to use
  * @param cmd The command to execute
  */
 #define FALSE_IF_THROW(name, logger, cmd) XXX_IF_THROW(name, cmd, logger, false);
@@ -61,14 +61,14 @@
 /**
  * @brief Macros shortcuts to return empty if database not opened
  * @param caller The caller function name
- * @param logger A pointer to the logger helper to use
+ * @param logger A pointer to the logger to use
  */
 #define EMPTY_IF_NO_DB(caller, logger) XXX_IF_NO_DB(caller, logger, {});
 
 /**
  * @brief Macros shortcuts to return empty upon exception
  * @param name The name of the operation being performed
- * @param logger A pointer to the logger helper to use
+ * @param logger A pointer to the logger to use
  * @param cmd The command to execute
  */
 #define EMPTY_IF_THROW(name, logger, cmd) XXX_IF_THROW(name, cmd, logger, {});
@@ -76,14 +76,14 @@
 /**
  * @brief Macros shortcuts to return zero if database not opened
  * @param caller The caller function name
- * @param logger A pointer to the logger helper to use
+ * @param logger A pointer to the logger to use
  */
 #define ZERO_IF_NO_DB(caller, logger) XXX_IF_NO_DB(caller, logger, 0);
 
 /**
  * @brief Macros shortcuts to return zero upon exception
  * @param name The name of the operation being performed
- * @param logger A pointer to the logger helper to use
+ * @param logger A pointer to the logger to use
  * @param cmd The command to execute
  */
 #define ZERO_IF_THROW(name, logger, cmd) XXX_IF_THROW(name, cmd, logger, 0);

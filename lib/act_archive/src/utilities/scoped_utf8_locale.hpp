@@ -13,10 +13,10 @@
 #include <locale.h>
 #endif
 
-namespace act::foundation
+namespace act::logger
 {
-class AbsLogger;
-} // namespace act::foundation
+class Logger;
+} // namespace act::logger
 
 namespace act::archive
 {
@@ -39,7 +39,7 @@ class ScopedUtf8Locale : private act::foundation::NotCopiableNotMovable
      * @param logger The logger to tell which locale is used, or to warn with when none is
      *               available; libarchive then works in the current locale
      */
-    explicit ScopedUtf8Locale(const act::foundation::AbsLogger &logger);
+    explicit ScopedUtf8Locale(const act::logger::Logger &logger);
 
     /**
      * @brief Same, trying the given locales in order: the other constructor gives
@@ -47,8 +47,7 @@ class ScopedUtf8Locale : private act::foundation::NotCopiableNotMovable
      * @param logger The logger, see above
      * @param localeNames The names of the UTF-8 locales to try, in order
      */
-    ScopedUtf8Locale(const act::foundation::AbsLogger &logger,
-                     std::span<const char *const> localeNames);
+    ScopedUtf8Locale(const act::logger::Logger &logger, std::span<const char *const> localeNames);
 
     /** @brief Restore the previous locale of the calling thread */
     ~ScopedUtf8Locale() override;

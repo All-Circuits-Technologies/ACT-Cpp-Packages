@@ -16,8 +16,7 @@ the foundation layer.
 
 - **Base Classes:** NotCopiableNotMovable, AbsManager, AbsService, AbsWithLifeCycle
 - **Constants:** Software-wide constants (def_soft.hpp)
-- **Logger interface:** AbsLogger, the interface every module logs through, with its levels
-  (LogsLevel) and its stream syntax (LoggerStream); the implementations are provided elsewhere
+- **Log levels:** LogsLevel
 - **Patterns:** Singleton pattern, Finally (RAII guard)
 - **Text:** `act::string<N>`, a text of at most N characters without heap. It converts to
   `std::string_view`, cuts what does not fit and tells it with `isCut()`
@@ -30,7 +29,7 @@ None - this is a foundational module.
 
 ```cpp
 #include "act_foundation/constants/def_soft.hpp"
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_foundation/logger/logs_level.hpp"
 #include "act_foundation/services/abs_manager.hpp"
 #include "act_foundation/services/abs_service.hpp"
 #include "act_foundation/services/abs_with_life_cycle.hpp"

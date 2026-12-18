@@ -11,10 +11,10 @@
 #include <optional>
 #include <string>
 
-namespace act::foundation
+namespace act::logger
 {
-class AbsLogger;
-} // namespace act::foundation
+class Logger;
+} // namespace act::logger
 
 namespace act::files
 {
@@ -29,12 +29,10 @@ class ExtFile : private act::foundation::NotCopiableNotMovable
     /**
      * @brief Default constructor
      * @param filePath The file path
-     * @param logger The logger instance
+     * @param logger The logger instance; must outlive the file
      * @param isTemp Whether the file is temporary and should be deleted upon closing
      */
-    explicit ExtFile(std::string filePath,
-                     const act::foundation::AbsLogger &logger,
-                     bool isTemp = false);
+    explicit ExtFile(std::string filePath, const act::logger::Logger &logger, bool isTemp = false);
 
     /**
      * @brief Default destructor
@@ -46,12 +44,12 @@ class ExtFile : private act::foundation::NotCopiableNotMovable
      * @brief Constructor with fstream pointer
      * @param fstream The file stream pointer, we expect the pointer to be valid
      * @param filePath The file path
-     * @param logger The logger instance
+     * @param logger The logger instance; must outlive the file
      * @param isTemp Whether the file is temporary and should be deleted upon closing
      */
     explicit ExtFile(std::fstream *fstream,
                      std::string filePath,
-                     const act::foundation::AbsLogger &logger,
+                     const act::logger::Logger &logger,
                      std::ios::openmode mode,
                      bool isTemp = false);
 
@@ -100,13 +98,13 @@ class ExtFile : private act::foundation::NotCopiableNotMovable
      * @brief Create an ExtFile instance and try to open it
      * @param filePath The file path
      * @param mode The file open mode
-     * @param logger The logger instance
+     * @param logger The logger instance; must outlive the file
      * @param isTemp Whether the file is temporary and should be deleted upon closing
      * @return The created ExtFile instance, or nullptr upon failure
      */
     static ExtFile *CreateFileAndTryToOpenIt(const std::string &filePath,
                                              std::ios::openmode mode,
-                                             const act::foundation::AbsLogger &logger,
+                                             const act::logger::Logger &logger,
                                              bool isTemp = false);
 
   private:
@@ -121,11 +119,11 @@ class ExtFile : private act::foundation::NotCopiableNotMovable
     static bool OpenFile(std::fstream &fstream,
                          const std::string &filePath,
                          std::ios::openmode mode,
-                         const act::foundation::AbsLogger &logger);
+                         const act::logger::Logger &logger);
 
   private:
     /** @brief Logger instance */
-    const act::foundation::AbsLogger &m_logger;
+    const act::logger::Logger &m_logger;
 
     /** @brief This is the pointer to the file stream  */
     std::fstream *m_fstream{nullptr};

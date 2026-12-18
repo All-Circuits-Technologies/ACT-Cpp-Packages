@@ -10,9 +10,9 @@
  * destruction, so that another critical section with the same slug can then be entered.
  */
 
-#include "act_logger/services/logger_manager.hpp"
 #include "act_system/system_critical_section.hpp"
 #include "act_system/system_critical_section_guard.hpp"
+#include "act_test_common/recording_logger.hpp"
 
 #include <filesystem>
 #include <string>
@@ -50,8 +50,6 @@ namespace
       protected:
         void SetUp() override
         {
-            ASSERT_TRUE(m_loggerManager.init());
-
             const auto *testInfo = ::testing::UnitTest::GetInstance()->current_test_info();
             m_slug = std::string("act_system_guard_test_") + std::to_string(::getpid()) + "_" +
                      testInfo->name();
@@ -64,9 +62,9 @@ namespace
             std::filesystem::remove(m_lockFilePath);
         }
 
-        [[nodiscard]] act::logger::LoggerManager &getLoggerManager()
+        [[nodiscard]] const act::logger::Logger &getLogger()
         {
-            return m_loggerManager;
+            return m_logger.logger();
         }
 
         [[nodiscard]] const std::string &getSlug() const
@@ -80,14 +78,14 @@ namespace
         }
 
       private:
-        act::logger::LoggerManager m_loggerManager;
+        act::tests::RecordingLogger m_logger;
         std::string m_slug;
         std::string m_lockFilePath;
     };
 
     TEST_F(SystemCriticalSectionGuardTest, HoldsTheSectionForItsLifetime)
     {
-        SystemCriticalSection criticalSection(getSlug(), getLoggerManager());
+        SystemCriticalSection criticalSection(getSlug(), getLogger());
         ASSERT_FALSE(IsLockHeld(getLockFilePath()));
 
         {
@@ -100,8 +98,8 @@ namespace
 
     TEST_F(SystemCriticalSectionGuardTest, SectionCanBeGuardedAgainAfterRelease)
     {
-        SystemCriticalSection criticalSection(getSlug(), getLoggerManager());
-        SystemCriticalSection otherSection(getSlug(), getLoggerManager());
+        SystemCriticalSection criticalSection(getSlug(), getLogger());
+        SystemCriticalSection otherSection(getSlug(), getLogger());
 
         {
             const SystemCriticalSectionGuard guard(criticalSection);

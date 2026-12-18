@@ -6,14 +6,14 @@
 
 #include "act_db_core/db_core_constants.hpp"
 #include "act_db_core/services/abs_db_manager.hpp"
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_logger/logger.hpp"
 
 #include <string>
 #include <string_view>
 
 namespace act::db::core
 {
-DbTransaction::DbTransaction(AbsDbManager &db, const act::foundation::AbsLogger &logger)
+DbTransaction::DbTransaction(AbsDbManager &db, const act::logger::Logger &logger)
     : m_db(db),
       m_logger(logger)
 

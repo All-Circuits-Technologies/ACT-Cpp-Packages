@@ -11,10 +11,10 @@
 #include <string_view>
 #include <vector>
 
-namespace act::foundation
+namespace act::logger
 {
-class AbsLogger;
-} // namespace act::foundation
+class Logger;
+} // namespace act::logger
 
 namespace act::files
 {
@@ -78,7 +78,7 @@ std::string JoinCsvLine(const std::vector<std::string> &values,
  * @return true upon success, false otherwise
  */
 bool AddCsvLine(const std::vector<std::string> &values,
-                const act::foundation::AbsLogger &logger,
+                const act::logger::Logger &logger,
                 act::files::ExtFile &file,
                 const std::string &separator = DefaultCsvSeparator);
 

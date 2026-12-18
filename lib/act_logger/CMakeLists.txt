@@ -5,8 +5,7 @@
 # -----------------------------------------------------------------------------
 # act_logger - Logging service library
 # -----------------------------------------------------------------------------
-# Logging infrastructure providing logger managers, external loggers,
-# console output, and helper utilities for consistent logging across modules.
+# Loggers that form a tree, whose lines go to the outputs of the project, as the console.
 #
 # ACT_TEXT chooses how the text of a line is built:
 #
@@ -21,9 +20,9 @@
 # act_logger_console, a library of its own, is the output for stdout and stderr. It is only declared
 # where a console exists.
 #
-# Without an OS, ACT_TEXT cannot be std, and only Logger and what it uses are built.
+# Without an OS, ACT_TEXT cannot be std.
 #
-# Dependencies: act_foundation, act_os, act_text with an OS, and etl when ACT_TEXT is fixed
+# Dependencies: act_foundation, act_os, and etl when ACT_TEXT is fixed
 # -----------------------------------------------------------------------------
 
 # Keep the options a project sets as normal variables, even if it asks for an older CMake
@@ -120,26 +119,6 @@ if(NOT TARGET etl::etl AND (ACT_TEXT STREQUAL "fixed" OR act_logger_is_tested))
 endif()
 
 act_logger_add_library(act_logger ${ACT_TEXT} ${ACT_LOG_MIN_LEVEL})
-# Not in the libraries of the tests below: act_text links act_logger, so they would have both.
-# Nor without an OS: they need the heap and act_text
-if(NOT CMAKE_SYSTEM_NAME STREQUAL "Generic")
-    target_sources(act_logger
-        PRIVATE
-        # Helpers
-        src/helpers/logger_helper.cpp
-        src/helpers/multi_external_logger.cpp
-        src/helpers/sub_logger_helper.cpp
-
-        # Printers
-        src/printers/abs_external_logger.cpp
-        src/printers/std_console_logger.cpp
-
-        # Services
-        src/services/abs_logger_manager.cpp
-        src/services/logger_manager.cpp
-    )
-    target_link_libraries(act_logger PUBLIC act_text)
-endif()
 
 if(act_logger_is_tested)
     act_logger_add_library(act_logger_${ACT_TEXT}_min_info ${ACT_TEXT} INFO)

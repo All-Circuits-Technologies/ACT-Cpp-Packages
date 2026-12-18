@@ -13,8 +13,8 @@
  */
 
 #include "act_db_core/services/db_protect_service.hpp"
+#include "act_test_common/recording_logger.hpp"
 
-#include "act_logger/services/logger_manager.hpp"
 #include "fake_db_manager.hpp"
 
 #include <gmock/gmock.h>
@@ -44,16 +44,16 @@ namespace
       protected:
         void SetUp() override
         {
-            ASSERT_TRUE(m_loggerManager.init());
-            m_db = std::make_unique<test::FakeDbManager>("protect", std::nullopt, m_loggerManager);
+            m_db =
+                std::make_unique<test::FakeDbManager>("protect", std::nullopt, m_logger.logger());
             ASSERT_TRUE(m_db->open(false));
-            m_service = std::make_unique<DbProtectService<>>(*m_db, m_loggerManager);
+            m_service = std::make_unique<DbProtectService<>>(*m_db, m_logger.logger());
             ASSERT_TRUE(m_service->init());
         }
 
-        [[nodiscard]] act::logger::LoggerManager &getLoggerManager()
+        [[nodiscard]] const act::logger::Logger &getLogger()
         {
-            return m_loggerManager;
+            return m_logger.logger();
         }
 
         [[nodiscard]] test::FakeDbManager &getDb()
@@ -67,7 +67,7 @@ namespace
         }
 
       private:
-        act::logger::LoggerManager m_loggerManager;
+        act::tests::RecordingLogger m_logger;
         std::unique_ptr<test::FakeDbManager> m_db;
         std::unique_ptr<DbProtectService<>> m_service;
     };
@@ -80,8 +80,8 @@ namespace
 
     TEST_F(DbProtectServiceTest, RefusesToRunOnAClosedDatabase)
     {
-        test::FakeDbManager closedDb("closed", std::nullopt, getLoggerManager());
-        DbProtectService<> service(closedDb, getLoggerManager());
+        test::FakeDbManager closedDb("closed", std::nullopt, getLogger());
+        DbProtectService<> service(closedDb, getLogger());
         bool called = false;
 
         EXPECT_FALSE(service.protectQuery([&called](AbsDbManager & /*db*/) {

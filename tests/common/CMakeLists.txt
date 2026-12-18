@@ -7,7 +7,7 @@
 # -----------------------------------------------------------------------------
 # Header-only, included as "act_test_common/<header>.hpp".
 #
-# Dependencies: act_foundation, GoogleTest
+# Dependencies: act_foundation, act_logger, GoogleTest
 # -----------------------------------------------------------------------------
 
 add_library(act_test_common INTERFACE)
@@ -20,5 +20,6 @@ target_include_directories(act_test_common
 target_link_libraries(act_test_common
     INTERFACE
     act_foundation
+    act_logger
     GTest::gtest
 )

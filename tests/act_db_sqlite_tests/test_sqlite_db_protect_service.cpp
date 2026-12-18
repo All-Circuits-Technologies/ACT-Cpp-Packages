@@ -14,9 +14,9 @@
  */
 
 #include "act_db_sqlite/sqlite_db_protect_service.hpp"
+#include "act_test_common/recording_logger.hpp"
 
 #include "act_db_sqlite/sqlite_db_manager.hpp"
-#include "act_logger/services/logger_manager.hpp"
 
 #include <gtest/gtest.h>
 
@@ -49,8 +49,6 @@ namespace
       protected:
         void SetUp() override
         {
-            ASSERT_TRUE(m_loggerManager.init());
-
             std::string dirTemplate =
                 (std::filesystem::temp_directory_path() / "act-db-sqlite-test-XXXXXX").string();
             ASSERT_NE(mkdtemp(dirTemplate.data()), nullptr);
@@ -59,11 +57,11 @@ namespace
             m_db = std::make_unique<SqliteDbManager>(m_tmpDir / "test.sqlite",
                                                      "protect",
                                                      std::nullopt,
-                                                     m_loggerManager);
+                                                     m_logger.logger());
             ASSERT_TRUE(m_db->open(false));
             ASSERT_TRUE(m_db->exec("CREATE TABLE t (a INTEGER)"));
 
-            m_service = std::make_unique<SQLiteDbProtectService>(*m_db, m_loggerManager);
+            m_service = std::make_unique<SQLiteDbProtectService>(*m_db, m_logger.logger());
             ASSERT_TRUE(m_service->init());
         }
 
@@ -79,9 +77,9 @@ namespace
             return m_db->execAndGetInt("SELECT COUNT(*) FROM t");
         }
 
-        [[nodiscard]] act::logger::LoggerManager &getLoggerManager()
+        [[nodiscard]] const act::logger::Logger &getLogger()
         {
-            return m_loggerManager;
+            return m_logger.logger();
         }
 
         [[nodiscard]] const std::filesystem::path &getTmpDir() const
@@ -100,7 +98,7 @@ namespace
         }
 
       private:
-        act::logger::LoggerManager m_loggerManager;
+        act::tests::RecordingLogger m_logger;
         std::filesystem::path m_tmpDir;
         std::unique_ptr<SqliteDbManager> m_db;
         std::unique_ptr<SQLiteDbProtectService> m_service;
@@ -170,8 +168,8 @@ namespace
         SqliteDbManager closedDb(getTmpDir() / "closed.sqlite",
                                  "closed",
                                  std::nullopt,
-                                 getLoggerManager());
-        SQLiteDbProtectService service(closedDb, getLoggerManager());
+                                 getLogger());
+        SQLiteDbProtectService service(closedDb, getLogger());
         bool called = false;
 
         EXPECT_FALSE(service.protectQuery([&called](ASqLiteDbManager & /*db*/) {
