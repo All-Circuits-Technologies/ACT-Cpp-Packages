@@ -53,14 +53,15 @@ general-purpose applications developed by All-Circuits Technologies.
 | [`act_text`](lib/act_text/README.md)                       | Text and string processing utilities.                                                        |
 | [`act_threading`](lib/act_threading/README.md)             | Threading utilities and synchronization primitives.                                          |
 | [`act_time`](lib/act_time/README.md)                       | Date, time, and timing utilities with timers and delays.                                     |
+| [`act_timer`](lib/act_timer/README.md)                     | Timers called in the thread of a manager, without heap, on Linux and under FreeRTOS.         |
 
 ## Requirements
 
 - **C++ Standard:** C++20 or later
 - **CMake:** Version 3.23 or later (3.25 or later to use the presets)
 - **Compiler:** GCC 13+ or Clang 18+
-- **OS:** Linux (some libraries are Linux-specific), and FreeRTOS for `act_os`, `act_ao` and
-  `act_stream`
+- **OS:** Linux (some libraries are Linux-specific), and FreeRTOS for `act_os`, `act_ao`,
+  `act_stream` and `act_timer`
 
 ### Dependencies
 
@@ -126,7 +127,7 @@ The CI runs the same three commands on every push.
 ### Build for a Cortex-M4
 
 The `cortex-m4` preset builds the libraries that support a microcontroller, `act_foundation`,
-`act_os` with its FreeRTOS port, `act_ao` and `act_stream`, in `build/cortex-m4/`:
+`act_os` with its FreeRTOS port, `act_ao`, `act_stream` and `act_timer`, in `build/cortex-m4/`:
 
 ```bash
 cmake --preset cortex-m4

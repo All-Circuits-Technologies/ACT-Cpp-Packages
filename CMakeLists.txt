@@ -14,6 +14,7 @@
 #   - num        : Numeric utilities for float, double and integer values (no dependencies)
 #   - os         : Services of the operating system, with a port per OS
 #   - stream     : Event and state streams, without heap
+#   - timer      : Calls after a delay or every period, without heap
 #   - logger     : Logging infrastructure and services
 #   - threading  : Threading utilities and synchronization
 #   - text       : String and text processing utilities
@@ -66,6 +67,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
     add_subdirectory(lib/act_foundation)
     add_subdirectory(lib/act_os)
     add_subdirectory(lib/act_stream)
+    add_subdirectory(lib/act_timer)
 else()
     add_subdirectory(lib/act_ao)
     add_subdirectory(lib/act_archive)
@@ -84,6 +86,7 @@ else()
     add_subdirectory(lib/act_text)
     add_subdirectory(lib/act_threading)
     add_subdirectory(lib/act_time)
+    add_subdirectory(lib/act_timer)
 endif()
 
 # -----------------------------------------------------------------------------
