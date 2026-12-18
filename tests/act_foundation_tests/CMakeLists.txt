@@ -12,6 +12,7 @@ act_add_unit_test(act_foundation_tests
     test_logs_level.cpp
     test_not_copiable_not_movable.cpp
     test_singleton.cpp
+    test_string.cpp
     LIBS
     act_foundation
     act_test_common
