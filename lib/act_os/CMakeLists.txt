@@ -12,8 +12,10 @@
 #   - act_os_std      : the port for Linux, declared when ACT_OS_PORT names it, except without
 #                       an OS
 #   - act_os_freertos : the port for FreeRTOS, declared when the target of its kernel exists
+#   - act_os_espidf   : the port for ESP-IDF, declared in a component of an ESP-IDF project
 #
-# Dependencies: act_foundation, and freertos_kernel for act_os_freertos
+# Dependencies: act_foundation, freertos_kernel for act_os_freertos, the components freertos and
+# esp_timer for act_os_espidf
 # -----------------------------------------------------------------------------
 
 # Keep the ACT_OS_PORT a project sets as a normal variable, even if it asks for an older CMake
@@ -110,6 +112,34 @@ if(TARGET freertos_kernel)
         PUBLIC
         act_foundation
         freertos_kernel
+    )
+endif()
+
+# The targets that ESP-IDF gives its components, in a project that idf.py builds
+if(TARGET idf::freertos AND TARGET idf::esp_timer)
+    # Only built for a target that links it, as the one above
+    add_library(act_os_espidf STATIC EXCLUDE_FROM_ALL
+        ${act_os_freertos_common_sources}
+        espidf/clock.cpp
+        espidf/critical_section.cpp
+    )
+
+    # Not installed, as the one above
+    target_include_directories(act_os_espidf
+        PUBLIC
+        include
+        espidf
+        freertos_common
+    )
+
+    # C++20 required
+    target_compile_features(act_os_espidf PUBLIC cxx_std_20)
+
+    target_link_libraries(act_os_espidf
+        PUBLIC
+        act_foundation
+        idf::freertos
+        idf::esp_timer
     )
 endif()
 
