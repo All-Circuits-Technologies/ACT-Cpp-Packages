@@ -52,7 +52,6 @@ general-purpose applications developed by All-Circuits Technologies.
 | [`act_system`](lib/act_system/README.md)                   | System-level utilities for multi-process synchronization, reboots, and command execution.    |
 | [`act_text`](lib/act_text/README.md)                       | Text and string processing utilities.                                                        |
 | [`act_threading`](lib/act_threading/README.md)             | Threading utilities and synchronization primitives.                                          |
-| [`act_time`](lib/act_time/README.md)                       | Date, time, and timing utilities with timers and delays.                                     |
 | [`act_timer`](lib/act_timer/README.md)                     | Timers called in the thread of a manager, without heap, on Linux and under FreeRTOS.         |
 
 ## Requirements

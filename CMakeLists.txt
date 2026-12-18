@@ -19,7 +19,6 @@
 #   - threading  : Threading utilities and synchronization
 #   - text       : String and text processing utilities
 #   - files      : File system operations and utilities
-#   - time       : Date, time, and timing utilities
 #   - system     : System-level utilities (critical sections, system management)
 #   - sqlite     : SQLite database management layer
 #   - linux_io   : Linux-specific I/O (GPIO, LEDs)
@@ -85,7 +84,6 @@ else()
     add_subdirectory(lib/act_system)
     add_subdirectory(lib/act_text)
     add_subdirectory(lib/act_threading)
-    add_subdirectory(lib/act_time)
     add_subdirectory(lib/act_timer)
 endif()
 
