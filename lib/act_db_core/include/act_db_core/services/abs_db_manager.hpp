@@ -11,8 +11,7 @@
 
 namespace act::logger
 {
-class LoggerHelper;
-class LoggerManager;
+class Logger;
 } // namespace act::logger
 
 namespace act::db::core
@@ -29,11 +28,11 @@ class AbsDbManager : public act::foundation::AbsManager
      *               Slug should be lowercase and hyphenated (e.g. "foo-bar"),
      *               without the "-db" suffix.
      * @param migrationDataDir The path to the migration data directory, if any
-     * @param loggerManager The logger manager to use to create loggers
+     * @param parentLogger The parent of the logger of the database; must outlive the manager
      */
     AbsDbManager(const std::string &dbSlug,
                  const std::optional<std::filesystem::path> &migrationDataDir,
-                 const act::logger::LoggerManager &loggerManager);
+                 const act::logger::Logger &parentLogger);
 
     /// @brief Destructor
     ~AbsDbManager() override = default;
@@ -118,10 +117,10 @@ class AbsDbManager : public act::foundation::AbsManager
     }
 
     /**
-     * @brief Get the logger helper
-     * @return The logger helper
+     * @brief Get the logger
+     * @return The logger; a copy of the pointer must not outlive the parent logger
      */
-    [[nodiscard]] const std::shared_ptr<act::logger::LoggerHelper> &getLogger() const
+    [[nodiscard]] const std::shared_ptr<act::logger::Logger> &getLogger() const
     {
         return m_logger;
     }
@@ -141,8 +140,8 @@ class AbsDbManager : public act::foundation::AbsManager
     /** @brief The path to the migration data directory, if any */
     const std::optional<std::filesystem::path> m_migrationDataDir;
 
-    /** @brief Logger helper */
-    std::shared_ptr<act::logger::LoggerHelper> m_logger;
+    /** @brief Logger, named after the database */
+    std::shared_ptr<act::logger::Logger> m_logger;
 };
 
 } // namespace act::db::core

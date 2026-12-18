@@ -21,7 +21,7 @@
 #include "act_db_sqlite/sqlite_db_manager.hpp"
 #include "act_db_sqlite/sqlite_db_protect_service.hpp"
 #include "act_foundation/logger/logs_level.hpp"
-#include "act_logger/services/logger_manager.hpp"
+#include "act_logger/logger.hpp"
 #include "act_property_core/properties/r_property.hpp"
 #include "act_property_core/properties/rw_property.hpp"
 #include "act_property_core/providers/default_provider.hpp"
@@ -77,41 +77,12 @@ namespace
         }
     };
 
-    /**
-     * @brief Recording logger whose sub-loggers record into it, so the messages of a component
-     *        logging through a sub-logger can be checked
-     */
-    class CollectingLogger : public act::tests::RecordingLogger
-    {
-      public:
-        [[nodiscard]] std::shared_ptr<act::foundation::AbsLogger> createAbsSubLogger(
-            const std::string & /*category*/, LogsLevel::Enum /*minLevel*/) override
-        {
-            return nonOwningSelf();
-        }
-
-        [[nodiscard]] std::shared_ptr<act::foundation::AbsLogger> createAbsSubLogger(
-            LogsLevel::Enum /*minLevel*/) override
-        {
-            return nonOwningSelf();
-        }
-
-      private:
-        /** @brief Get a pointer to this logger which does not own it */
-        [[nodiscard]] std::shared_ptr<act::foundation::AbsLogger> nonOwningSelf()
-        {
-            return {std::shared_ptr<act::foundation::AbsLogger>{}, this};
-        }
-    };
-
     /** @brief Owns a temporary directory holding an opened database and its protect service */
     class SqlitePropertyStoreTest : public ::testing::Test
     {
       protected:
         void SetUp() override
         {
-            ASSERT_TRUE(m_loggerManager.init());
-
             std::string dirTemplate =
                 (std::filesystem::temp_directory_path() / "act-property-sqlite-test-XXXXXX")
                     .string();
@@ -121,11 +92,11 @@ namespace
             m_db = std::make_unique<SqliteDbManager>(m_tmpDir / "app.sqlite",
                                                      "property-store",
                                                      std::nullopt,
-                                                     m_loggerManager);
+                                                     m_logger.logger());
             ASSERT_TRUE(m_db->open(false));
 
             m_service =
-                std::make_unique<act::db::sqlite::SQLiteDbProtectService>(*m_db, m_loggerManager);
+                std::make_unique<act::db::sqlite::SQLiteDbProtectService>(*m_db, m_logger.logger());
         }
 
         void TearDown() override
@@ -135,13 +106,13 @@ namespace
             std::filesystem::remove_all(m_tmpDir);
         }
 
-        /** @brief Build a store on the test database, logging into the collecting logger */
+        /** @brief Build a store on the test database, logging into the recording logger */
         [[nodiscard]] std::unique_ptr<SqlitePropertyStore> makeStore(
             const std::string &tableName = TABLE_NAME,
             TableProvisioning provisioning = TableProvisioning::SELF_CREATE)
         {
             return std::make_unique<SqlitePropertyStore>(*m_service,
-                                                         m_logger,
+                                                         m_logger.logger(),
                                                          tableName,
                                                          provisioning);
         }
@@ -203,11 +174,6 @@ namespace
             return m_db->execAndGetInt("SELECT COUNT(*) FROM \"" + TABLE_NAME + "\"");
         }
 
-        [[nodiscard]] act::logger::LoggerManager &getLoggerManager()
-        {
-            return m_loggerManager;
-        }
-
         [[nodiscard]] const std::filesystem::path &getTmpDir() const
         {
             return m_tmpDir;
@@ -223,14 +189,13 @@ namespace
             return *m_service;
         }
 
-        [[nodiscard]] CollectingLogger &getLogger()
+        [[nodiscard]] act::tests::RecordingLogger &getLogger()
         {
             return m_logger;
         }
 
       private:
-        act::logger::LoggerManager m_loggerManager;
-        CollectingLogger m_logger;
+        act::tests::RecordingLogger m_logger;
         std::filesystem::path m_tmpDir;
         std::unique_ptr<SqliteDbManager> m_db;
         std::unique_ptr<act::db::sqlite::SQLiteDbProtectService> m_service;
@@ -328,7 +293,8 @@ namespace
 
         EXPECT_FALSE(selfCreated->init());
         EXPECT_FALSE(external->init());
-        EXPECT_EQ(getLogger().count(LogsLevel::ERR), 2U);
+        // For each store, the line of the query that fails, then the one of the store
+        EXPECT_EQ(getLogger().count(LogsLevel::ERR), 4U);
         EXPECT_TRUE(getLogger().contains(LogsLevel::ERR,
                                          "The property table '" + TABLE_NAME +
                                              "' does not have the expected schema"));
@@ -350,14 +316,17 @@ namespace
         SqliteDbManager closedDb(getTmpDir() / "closed.sqlite",
                                  "closed",
                                  std::nullopt,
-                                 getLoggerManager());
-        act::db::sqlite::SQLiteDbProtectService service(closedDb, getLoggerManager());
+                                 getLogger().logger());
+        act::db::sqlite::SQLiteDbProtectService service(closedDb, getLogger().logger());
 
         SqlitePropertyStore selfCreated(service,
-                                        getLogger(),
+                                        getLogger().logger(),
                                         TABLE_NAME,
                                         TableProvisioning::SELF_CREATE);
-        SqlitePropertyStore external(service, getLogger(), TABLE_NAME, TableProvisioning::EXTERNAL);
+        SqlitePropertyStore external(service,
+                                     getLogger().logger(),
+                                     TABLE_NAME,
+                                     TableProvisioning::EXTERNAL);
 
         EXPECT_FALSE(selfCreated.init());
         EXPECT_FALSE(external.init());
@@ -368,9 +337,12 @@ namespace
         SqliteDbManager closedDb(getTmpDir() / "closed.sqlite",
                                  "closed",
                                  std::nullopt,
-                                 getLoggerManager());
-        act::db::sqlite::SQLiteDbProtectService service(closedDb, getLoggerManager());
-        SqlitePropertyStore store(service, getLogger(), TABLE_NAME, TableProvisioning::SELF_CREATE);
+                                 getLogger().logger());
+        act::db::sqlite::SQLiteDbProtectService service(closedDb, getLogger().logger());
+        SqlitePropertyStore store(service,
+                                  getLogger().logger(),
+                                  TABLE_NAME,
+                                  TableProvisioning::SELF_CREATE);
 
         EXPECT_FALSE(store.set(KEY, StoredValue(true)));
         EXPECT_EQ(store.get(KEY), std::nullopt);
@@ -802,7 +774,7 @@ namespace
     TEST_F(SqlitePropertyStoreTest, WritesAreUndoneByAnExplicitRollback)
     {
         auto store = makeReadyStore();
-        act::db::core::DbTransaction transaction(getDb(), getLogger());
+        act::db::core::DbTransaction transaction(getDb(), getLogger().logger());
         ASSERT_TRUE(transaction.begin());
 
         ASSERT_TRUE(store->set(KEY, StoredValue(true)));
@@ -815,21 +787,24 @@ namespace
     {
         const std::filesystem::path dbPath = getTmpDir() / "dedicated.sqlite";
         {
-            SqliteDbManager db(dbPath, "dedicated", std::nullopt, getLoggerManager());
+            SqliteDbManager db(dbPath, "dedicated", std::nullopt, getLogger().logger());
             ASSERT_TRUE(db.open(false));
-            act::db::sqlite::SQLiteDbProtectService service(db, getLoggerManager());
+            act::db::sqlite::SQLiteDbProtectService service(db, getLogger().logger());
             SqlitePropertyStore store(service,
-                                      getLogger(),
+                                      getLogger().logger(),
                                       TABLE_NAME,
                                       TableProvisioning::SELF_CREATE);
             ASSERT_TRUE(store.init());
             ASSERT_TRUE(store.set(KEY, StoredValue(std::string{"kept"})));
         }
 
-        SqliteDbManager db(dbPath, "dedicated", std::nullopt, getLoggerManager());
+        SqliteDbManager db(dbPath, "dedicated", std::nullopt, getLogger().logger());
         ASSERT_TRUE(db.open(false));
-        act::db::sqlite::SQLiteDbProtectService service(db, getLoggerManager());
-        SqlitePropertyStore store(service, getLogger(), TABLE_NAME, TableProvisioning::EXTERNAL);
+        act::db::sqlite::SQLiteDbProtectService service(db, getLogger().logger());
+        SqlitePropertyStore store(service,
+                                  getLogger().logger(),
+                                  TABLE_NAME,
+                                  TableProvisioning::EXTERNAL);
 
         ASSERT_TRUE(store.init());
         EXPECT_EQ(store.get(KEY), StoredValue(std::string{"kept"}));
@@ -849,7 +824,7 @@ namespace
     {
       public:
         TestPropertyManager(act::db::sqlite::SQLiteDbProtectService &service,
-                            act::logger::LoggerManager &logger)
+                            const act::logger::Logger &logger)
             : AbsPropertyManager(logger),
               m_store(service, accessLogger(), TABLE_NAME, TableProvisioning::SELF_CREATE)
         {
@@ -872,7 +847,7 @@ namespace
     TEST_F(SqlitePropertyStoreTest, ManagerSeedsAndPersistsItsProperties)
     {
         {
-            TestPropertyManager manager(getService(), getLoggerManager());
+            TestPropertyManager manager(getService(), getLogger().logger());
             ASSERT_TRUE(manager.init());
 
             // The default is a read fallback, never written; the seed is written at init
@@ -885,7 +860,7 @@ namespace
             ASSERT_TRUE(manager.count.set(42));
         }
 
-        TestPropertyManager manager(getService(), getLoggerManager());
+        TestPropertyManager manager(getService(), getLogger().logger());
         ASSERT_TRUE(manager.init());
 
         EXPECT_EQ(manager.count.get(), std::optional<std::int32_t>(42));
@@ -898,7 +873,7 @@ namespace
     {
       public:
         NanSeedPropertyManager(act::db::sqlite::SQLiteDbProtectService &service,
-                               act::logger::LoggerManager &logger)
+                               const act::logger::Logger &logger)
             : AbsPropertyManager(logger),
               m_store(service, accessLogger(), TABLE_NAME, TableProvisioning::SELF_CREATE)
         {
@@ -919,7 +894,7 @@ namespace
     TEST_F(SqlitePropertyStoreTest, ManagerDoesNotRewriteANanSeedAtTheNextStart)
     {
         {
-            NanSeedPropertyManager manager(getService(), getLoggerManager());
+            NanSeedPropertyManager manager(getService(), getLogger().logger());
             ASSERT_TRUE(manager.init());
         }
 
@@ -928,7 +903,7 @@ namespace
         ASSERT_TRUE(getDb().exec("CREATE TRIGGER record_updates AFTER UPDATE ON properties "
                                  "BEGIN INSERT INTO updates VALUES (new.\"key\"); END"));
 
-        NanSeedPropertyManager manager(getService(), getLoggerManager());
+        NanSeedPropertyManager manager(getService(), getLogger().logger());
         ASSERT_TRUE(manager.init());
 
         EXPECT_EQ(getDb().execAndGetInt("SELECT COUNT(*) FROM updates"), std::optional<int>(0));
@@ -939,12 +914,12 @@ namespace
 
     TEST_F(SqlitePropertyStoreTest, ManagerRealignsAChangedSeed)
     {
-        TestPropertyManager first(getService(), getLoggerManager());
+        TestPropertyManager first(getService(), getLogger().logger());
         ASSERT_TRUE(first.init());
         ASSERT_TRUE(
             getDb().exec("UPDATE properties SET \"value\" = 'stale' WHERE \"key\" = 'name'"));
 
-        TestPropertyManager second(getService(), getLoggerManager());
+        TestPropertyManager second(getService(), getLogger().logger());
         ASSERT_TRUE(second.init());
 
         EXPECT_EQ(second.name.get(), std::optional<std::string>("seeded"));

@@ -11,10 +11,10 @@
 #include <memory>
 #include <string>
 
-namespace act::foundation
+namespace act::logger
 {
-class AbsLogger;
-} // namespace act::foundation
+class Logger;
+} // namespace act::logger
 
 namespace act::archive
 {
@@ -60,10 +60,9 @@ class ArchiveWriter : private act::foundation::NotCopiableNotMovable
      * @param logger The logger to use; it must outlive the writer
      * @return The writer, or nullptr upon failure
      */
-    [[nodiscard]] static std::unique_ptr<ArchiveWriter> Create(
-        const ArchiveWriterOptions &options,
-        AbsArchiveSink &sink,
-        const act::foundation::AbsLogger &logger);
+    [[nodiscard]] static std::unique_ptr<ArchiveWriter> Create(const ArchiveWriterOptions &options,
+                                                               AbsArchiveSink &sink,
+                                                               const act::logger::Logger &logger);
 
   public:
     /**

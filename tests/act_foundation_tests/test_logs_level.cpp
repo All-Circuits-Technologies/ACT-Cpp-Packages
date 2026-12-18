@@ -4,8 +4,9 @@
 
 /**
  * @file test_logs_level.cpp
- * @brief Unit tests for LogsLevel: the level ordering, the names given by ToString and the
- *        integer conversion of FromLevel with its fallback for out of range values.
+ * @brief Unit tests for LogsLevel: the level ordering, the names given by ToString and
+ *        ToStringView, and the integer conversion of FromLevel with its fallback for out
+ *        of range values.
  */
 
 #include "act_foundation/logger/logs_level.hpp"
@@ -36,6 +37,17 @@ namespace
         EXPECT_EQ(LogsLevel::ToString(LogsLevel::Enum::ERR), "ERROR");
         EXPECT_EQ(LogsLevel::ToString(LogsLevel::Enum::FATAL), "FATAL");
         EXPECT_EQ(LogsLevel::ToString(LogsLevel::Enum::NONE), "NONE");
+    }
+
+    TEST(LogsLevelTest, ToStringViewMatchesToString)
+    {
+        for (int level = LogsLevel::Enum::TRACE; level <= LogsLevel::Enum::NONE; ++level)
+        {
+            const LogsLevel::Enum value = LogsLevel::FromLevel(level);
+            EXPECT_EQ(LogsLevel::ToStringView(value), LogsLevel::ToString(value));
+        }
+
+        static_assert(LogsLevel::ToStringView(LogsLevel::Enum::WARNING) == "WARN");
     }
 
     TEST(LogsLevelTest, FromLevelConvertsEveryValidValue)

@@ -28,7 +28,7 @@
 #include "act_property_core/stored_value.hpp"
 #include "act_property_core/types/stored_type.hpp"
 
-#include "act_logger/services/logger_manager.hpp"
+#include "act_logger/logger.hpp"
 
 #include <gtest/gtest.h>
 
@@ -74,7 +74,7 @@ namespace
     class SeededManager : public test::StoreBackedManager
     {
       public:
-        SeededManager(act::logger::LoggerManager &logger,
+        SeededManager(const act::logger::Logger &logger,
                       AbsPropertyStore &store,
                       std::int32_t retries,
                       std::string name)
@@ -162,7 +162,7 @@ namespace
     class FunctionSeedManager : public test::StoreBackedManager
     {
       public:
-        FunctionSeedManager(act::logger::LoggerManager &logger,
+        FunctionSeedManager(const act::logger::Logger &logger,
                             AbsPropertyStore &store,
                             std::function<std::int32_t()> seedFn)
             : StoreBackedManager(logger, store),
@@ -197,7 +197,7 @@ namespace
 
     TEST_F(AbsPropertyManagerTest, InitInitializesTheStore)
     {
-        EmptyManager manager(getLoggerManager(), getStore());
+        EmptyManager manager(getLogger(), getStore());
 
         EXPECT_TRUE(manager.init());
         EXPECT_EQ(getStore().getInitCount(), 1);
@@ -206,7 +206,7 @@ namespace
     TEST_F(AbsPropertyManagerTest, InitFailsWhenTheStoreCannotBeInitialized)
     {
         getStore().setFailInit(true);
-        SeededManager manager(getLoggerManager(), getStore(), RETRIES_SEED, "device");
+        SeededManager manager(getLogger(), getStore(), RETRIES_SEED, "device");
 
         EXPECT_FALSE(manager.init());
         EXPECT_EQ(getStore().getSetCount(), 0);
@@ -214,7 +214,7 @@ namespace
 
     TEST_F(AbsPropertyManagerTest, InitWritesTheSeedOfEveryAbsentKey)
     {
-        SeededManager manager(getLoggerManager(), getStore(), RETRIES_SEED, "device");
+        SeededManager manager(getLogger(), getStore(), RETRIES_SEED, "device");
 
         ASSERT_TRUE(manager.init());
 
@@ -229,12 +229,12 @@ namespace
     TEST_F(AbsPropertyManagerTest, InitSkipsTheWriteOfAnAlignedSeed)
     {
         {
-            SeededManager firstStart(getLoggerManager(), getStore(), RETRIES_SEED, "device");
+            SeededManager firstStart(getLogger(), getStore(), RETRIES_SEED, "device");
             ASSERT_TRUE(firstStart.init());
         }
         const int setCountAfterFirstStart = getStore().getSetCount();
 
-        SeededManager nextStart(getLoggerManager(), getStore(), RETRIES_SEED, "device");
+        SeededManager nextStart(getLogger(), getStore(), RETRIES_SEED, "device");
         ASSERT_TRUE(nextStart.init());
 
         EXPECT_EQ(getStore().getSetCount(), setCountAfterFirstStart);
@@ -243,12 +243,12 @@ namespace
     TEST_F(AbsPropertyManagerTest, InitSkipsTheWriteOfAnAlignedNanSeed)
     {
         {
-            NanSeedManager firstStart(getLoggerManager(), getStore());
+            NanSeedManager firstStart(getLogger(), getStore());
             ASSERT_TRUE(firstStart.init());
         }
         const int setCountAfterFirstStart = getStore().getSetCount();
 
-        NanSeedManager nextStart(getLoggerManager(), getStore());
+        NanSeedManager nextStart(getLogger(), getStore());
         ASSERT_TRUE(nextStart.init());
 
         EXPECT_EQ(getStore().getSetCount(), setCountAfterFirstStart);
@@ -258,11 +258,11 @@ namespace
     {
         constexpr std::int32_t newSeed = RETRIES_SEED + 1;
         {
-            SeededManager firstStart(getLoggerManager(), getStore(), RETRIES_SEED, "device");
+            SeededManager firstStart(getLogger(), getStore(), RETRIES_SEED, "device");
             ASSERT_TRUE(firstStart.init());
         }
 
-        SeededManager nextStart(getLoggerManager(), getStore(), newSeed, "device");
+        SeededManager nextStart(getLogger(), getStore(), newSeed, "device");
         ASSERT_TRUE(nextStart.init());
 
         EXPECT_EQ(nextStart.getRetries().get(), std::optional<std::int32_t>(newSeed));
@@ -272,7 +272,7 @@ namespace
     {
         ASSERT_TRUE(getStore().set(RETRIES_KEY, StoredValue(RETRIES_SEED + 10)));
 
-        SeededManager manager(getLoggerManager(), getStore(), RETRIES_SEED, "device");
+        SeededManager manager(getLogger(), getStore(), RETRIES_SEED, "device");
         ASSERT_TRUE(manager.init());
 
         EXPECT_EQ(manager.getRetries().get(), std::optional<std::int32_t>(RETRIES_SEED));
@@ -283,7 +283,7 @@ namespace
         // Same number, but with the type tag of another width
         ASSERT_TRUE(getStore().set(RETRIES_KEY, StoredValue(std::int64_t{RETRIES_SEED})));
 
-        SeededManager manager(getLoggerManager(), getStore(), RETRIES_SEED, "device");
+        SeededManager manager(getLogger(), getStore(), RETRIES_SEED, "device");
         ASSERT_TRUE(manager.init());
 
         const std::optional<StoredValue> raw = getStore().get(RETRIES_KEY);
@@ -295,7 +295,7 @@ namespace
     TEST_F(AbsPropertyManagerTest, InitFailsWhenASeedCannotBeWritten)
     {
         getStore().setFailSet(true);
-        SeededManager manager(getLoggerManager(), getStore(), RETRIES_SEED, "device");
+        SeededManager manager(getLogger(), getStore(), RETRIES_SEED, "device");
 
         EXPECT_FALSE(manager.init());
         EXPECT_EQ(getStore().get(RETRIES_KEY), std::nullopt);
@@ -303,7 +303,7 @@ namespace
 
     TEST_F(AbsPropertyManagerTest, InitFailsWhenASeedCannotBeEncoded)
     {
-        UnencodableSeedManager manager(getLoggerManager(), getStore());
+        UnencodableSeedManager manager(getLogger(), getStore());
 
         EXPECT_FALSE(manager.init());
         EXPECT_EQ(getStore().getSetCount(), 0);
@@ -312,7 +312,7 @@ namespace
 
     TEST_F(AbsPropertyManagerTest, DestroyedDescriptorIsNoLongerSeeded)
     {
-        TransientDescriptorManager manager(getLoggerManager(), getStore());
+        TransientDescriptorManager manager(getLogger(), getStore());
         manager.declareTransientDescriptor();
 
         ASSERT_TRUE(manager.init());
@@ -322,7 +322,7 @@ namespace
 
     TEST_F(AbsPropertyManagerTest, InitNeverWritesADefault)
     {
-        DefaultManager manager(getLoggerManager(), getStore());
+        DefaultManager manager(getLogger(), getStore());
 
         ASSERT_TRUE(manager.init());
 
@@ -336,13 +336,13 @@ namespace
     {
         constexpr std::int32_t written = BRIGHTNESS_DEFAULT + 30;
         {
-            DefaultManager firstStart(getLoggerManager(), getStore());
+            DefaultManager firstStart(getLogger(), getStore());
             ASSERT_TRUE(firstStart.init());
             ASSERT_TRUE(firstStart.getBrightness().set(written));
             ASSERT_TRUE(firstStart.getLastUser().set("operator"));
         }
 
-        DefaultManager nextStart(getLoggerManager(), getStore());
+        DefaultManager nextStart(getLogger(), getStore());
         ASSERT_TRUE(nextStart.init());
 
         EXPECT_EQ(nextStart.getBrightness().get(), std::optional<std::int32_t>(written));
@@ -352,7 +352,7 @@ namespace
     TEST_F(AbsPropertyManagerTest, FunctionSeedIsEvaluatedAtInitOnly)
     {
         int calls = 0;
-        FunctionSeedManager manager(getLoggerManager(), getStore(), [&calls]() {
+        FunctionSeedManager manager(getLogger(), getStore(), [&calls]() {
             ++calls;
             return RETRIES_SEED;
         });

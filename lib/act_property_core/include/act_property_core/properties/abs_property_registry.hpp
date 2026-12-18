@@ -4,10 +4,10 @@
 
 #pragma once
 
-namespace act::foundation
+namespace act::logger
 {
-class AbsLogger;
-} // namespace act::foundation
+class Logger;
+} // namespace act::logger
 
 namespace act::property
 {
@@ -60,7 +60,7 @@ class AbsPropertyRegistry
      *       constructed.
      * @return The logger
      */
-    [[nodiscard]] virtual act::foundation::AbsLogger &accessLogger() const = 0;
+    [[nodiscard]] virtual const act::logger::Logger &accessLogger() const = 0;
 };
 
 } // namespace act::property

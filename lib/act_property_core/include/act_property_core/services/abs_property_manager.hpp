@@ -5,20 +5,10 @@
 #pragma once
 
 #include "act_foundation/services/abs_manager.hpp"
+#include "act_logger/logger.hpp"
 #include "act_property_core/properties/abs_property_registry.hpp"
 
-#include <memory>
 #include <vector>
-
-namespace act::foundation
-{
-class AbsLogger;
-} // namespace act::foundation
-
-namespace act::logger
-{
-class LoggerManager;
-} // namespace act::logger
 
 namespace act::property
 {
@@ -50,9 +40,9 @@ class AbsPropertyManager : public act::foundation::AbsManager, protected AbsProp
   protected:
     /**
      * @brief Construct the manager
-     * @param logger The logger manager used to create the manager sub-logger
+     * @param parentLogger The parent of the manager logger; must outlive the manager
      */
-    explicit AbsPropertyManager(act::logger::LoggerManager &logger);
+    explicit AbsPropertyManager(const act::logger::Logger &parentLogger);
 
   public:
     /// @brief Nothing special for default destructor
@@ -68,7 +58,7 @@ class AbsPropertyManager : public act::foundation::AbsManager, protected AbsProp
 
   protected:
     /** @copydoc AbsPropertyRegistry::accessLogger */
-    [[nodiscard]] act::foundation::AbsLogger &accessLogger() const override;
+    [[nodiscard]] const act::logger::Logger &accessLogger() const override;
 
   private:
     /** @copydoc AbsPropertyRegistry::registerProperty */
@@ -81,8 +71,8 @@ class AbsPropertyManager : public act::foundation::AbsManager, protected AbsProp
     /** @brief The registered descriptors (not owned) */
     std::vector<AbsRegisteredProperty *> m_properties;
 
-    /** @brief The manager sub-logger */
-    std::shared_ptr<act::foundation::AbsLogger> m_logger;
+    /** @brief The manager logger, child of the one given at construction */
+    act::logger::Logger m_logger;
 };
 
 } // namespace act::property

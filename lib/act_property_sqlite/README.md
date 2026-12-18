@@ -21,6 +21,7 @@ One class covers both deployments, since a dedicated database is a key/value tab
 - act_db_core
 - act_db_sqlite
 - act_foundation
+- act_logger
 - SQLiteCpp (libsqlitecpp-dev)
 
 ## Components
@@ -86,7 +87,7 @@ constructed first.
 class SettingsManager : public act::property::AbsPropertyManager
 {
   public:
-    SettingsManager(act::db::sqlite::SQLiteDbProtectService &db, act::logger::LoggerManager &logger)
+    SettingsManager(act::db::sqlite::SQLiteDbProtectService &db, const act::logger::Logger &logger)
         : AbsPropertyManager(logger),
           m_store(db, accessLogger(), "settings", act::property::TableProvisioning::EXTERNAL)
     {

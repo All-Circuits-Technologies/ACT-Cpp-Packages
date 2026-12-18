@@ -474,23 +474,23 @@ namespace
     {
         const std::string path = getPath("lines.csv");
         {
-            act::files::ExtFile file(path, getLogger());
+            act::files::ExtFile file(path, getLogger().logger());
             ASSERT_TRUE(file.open(std::ios::out));
 
-            EXPECT_TRUE(AddCsvLine({"a", "b"}, getLogger(), file));
-            EXPECT_TRUE(AddCsvLine({"c", "d"}, getLogger(), file, ";"));
+            EXPECT_TRUE(AddCsvLine({"a", "b"}, getLogger().logger(), file));
+            EXPECT_TRUE(AddCsvLine({"c", "d"}, getLogger().logger(), file, ";"));
         }
 
-        EXPECT_EQ(act::files::FileUtil::ReadFile(path, getLogger()),
+        EXPECT_EQ(act::files::FileUtil::ReadFile(path, getLogger().logger()),
                   std::optional<std::string>("a,b\nc;d\n"));
     }
 
     TEST_F(CsvUtilFileTest, AddCsvLineFailsWhenTheFileIsNotOpen)
     {
         const std::string path = getPath("closed.csv");
-        act::files::ExtFile file(path, getLogger());
+        act::files::ExtFile file(path, getLogger().logger());
 
-        EXPECT_FALSE(AddCsvLine({"a", "b"}, getLogger(), file));
+        EXPECT_FALSE(AddCsvLine({"a", "b"}, getLogger().logger(), file));
 
         EXPECT_TRUE(getLogger().contains(act::foundation::LogsLevel::WARNING, path));
         EXPECT_FALSE(std::filesystem::exists(path));

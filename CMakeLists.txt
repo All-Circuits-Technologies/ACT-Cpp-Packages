@@ -15,7 +15,7 @@
 #   - os         : Services of the operating system, with a port per OS
 #   - stream     : Event and state streams, without heap
 #   - timer      : Calls after a delay or every period, without heap
-#   - logger     : Logging infrastructure and services
+#   - logger     : Tree of loggers, and the outputs of their lines
 #   - threading  : Threading utilities and synchronization
 #   - text       : String and text processing utilities
 #   - files      : File system operations and utilities
@@ -64,6 +64,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
     # The libraries that work without an OS, or have a port for FreeRTOS
     add_subdirectory(lib/act_ao)
     add_subdirectory(lib/act_foundation)
+    add_subdirectory(lib/act_logger)
     add_subdirectory(lib/act_os)
     add_subdirectory(lib/act_stream)
     add_subdirectory(lib/act_timer)

@@ -44,7 +44,7 @@ class MyDatabase : public act::db::core::AbsDbManager
 {
   public:
     explicit MyDatabase(std::filesystem::path migrationDir,
-                        const act::logger::LoggerManager &loggerManager);
+                        const act::logger::Logger &parentLogger);
     ~MyDatabase() override;
 
     bool init() override;
@@ -69,8 +69,8 @@ class MyDatabase : public act::db::core::AbsDbManager
 #include "my_database.hpp"
 
 MyDatabase::MyDatabase(std::filesystem::path migrationDir,
-                       const act::logger::LoggerManager &loggerManager)
-    : AbsDbManager("my-db", std::move(migrationDir), loggerManager)
+                       const act::logger::Logger &parentLogger)
+    : AbsDbManager("my-db", std::move(migrationDir), parentLogger)
 {
 }
 

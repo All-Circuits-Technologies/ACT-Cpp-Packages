@@ -10,7 +10,7 @@
 #include "act_archive/writer/archive_writer.hpp"
 #include "act_archive/writer/archive_writer_options.hpp"
 #include "act_archive/writer/entry_options.hpp"
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_logger/logger.hpp"
 #include "act_text/string_util.hpp"
 #include "utilities/libarchive_util.hpp"
 #include "utilities/scoped_utf8_locale.hpp"
@@ -28,7 +28,7 @@
 
 namespace act::archive
 {
-ArchiveWriter::Impl::Impl(AbsArchiveSink &sink, const act::foundation::AbsLogger &logger)
+ArchiveWriter::Impl::Impl(AbsArchiveSink &sink, const act::logger::Logger &logger)
     : m_sink(sink),
       m_logger(logger)
 {

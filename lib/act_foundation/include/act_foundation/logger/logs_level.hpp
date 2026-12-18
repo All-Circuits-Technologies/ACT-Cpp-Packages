@@ -7,6 +7,7 @@
 #include "act_foundation/not_copiable_not_movable.hpp"
 
 #include <string>
+#include <string_view>
 
 namespace act::foundation
 {
@@ -36,6 +37,16 @@ class LogsLevel : private NotCopiableNotMovable
      * @return The string representation of the logs level
      */
     static std::string ToString(LogsLevel::Enum level)
+    {
+        return std::string(ToStringView(level));
+    }
+
+    /**
+     * @brief Convert LogsLevel::Enum to a string view, without allocation
+     * @param level The logs level
+     * @return The string representation of the logs level, always valid
+     */
+    static constexpr std::string_view ToStringView(LogsLevel::Enum level)
     {
         switch (level)
         {
@@ -78,25 +89,25 @@ class LogsLevel : private NotCopiableNotMovable
 
   private:
     /** @brief String representation of the trace level */
-    static constexpr const char *TRACE_STR = "TRACE";
+    static constexpr std::string_view TRACE_STR = "TRACE";
 
     /** @brief String representation of the debug level */
-    static constexpr const char *DEBUG_STR = "DEBUG";
+    static constexpr std::string_view DEBUG_STR = "DEBUG";
 
     /** @brief String representation of the info level */
-    static constexpr const char *INFO_STR = "INFO";
+    static constexpr std::string_view INFO_STR = "INFO";
 
     /** @brief String representation of the warning level */
-    static constexpr const char *WARNING_STR = "WARN";
+    static constexpr std::string_view WARNING_STR = "WARN";
 
     /** @brief String representation of the error level */
-    static constexpr const char *ERROR_STR = "ERROR";
+    static constexpr std::string_view ERROR_STR = "ERROR";
 
     /** @brief String representation of the fatal level */
-    static constexpr const char *FATAL_STR = "FATAL";
+    static constexpr std::string_view FATAL_STR = "FATAL";
 
     /** @brief String representation of the none level */
-    static constexpr const char *NONE_STR = "NONE";
+    static constexpr std::string_view NONE_STR = "NONE";
 };
 
 } // namespace act::foundation

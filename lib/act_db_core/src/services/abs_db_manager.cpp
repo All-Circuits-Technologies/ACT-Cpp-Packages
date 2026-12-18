@@ -5,7 +5,7 @@
 #include "act_db_core/services/abs_db_manager.hpp"
 
 #include "act_db_core/services/db_protect_service.hpp"
-#include "act_logger/services/logger_manager.hpp"
+#include "act_logger/logger.hpp"
 #include "act_system/system_critical_section.hpp"
 #include "act_system/system_critical_section_guard.hpp"
 
@@ -13,6 +13,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -26,10 +27,10 @@ namespace act::db::core
 
 AbsDbManager::AbsDbManager(const std::string &dbSlug,
                            const std::optional<std::filesystem::path> &migrationDataDir,
-                           const act::logger::LoggerManager &loggerManager)
+                           const act::logger::Logger &parentLogger)
     : m_dbSlug(dbSlug + "-db"),
       m_migrationDataDir(migrationDataDir),
-      m_logger{loggerManager.createSubLogger(dbSlug + "-db")}
+      m_logger{std::make_shared<act::logger::Logger>(dbSlug + "-db", parentLogger)}
 {
 }
 

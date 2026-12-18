@@ -8,7 +8,7 @@
 # Writes and reads archives held in memory, ZIP for now, nested archives included,
 # with safe entry paths and size limits.
 #
-# Dependencies: act_foundation, act_text
+# Dependencies: act_foundation, act_logger, act_text
 # External: libarchive (libarchive-dev)
 # -----------------------------------------------------------------------------
 
@@ -44,6 +44,7 @@ target_compile_features(act_archive PUBLIC cxx_std_20)
 target_link_libraries(act_archive
     PUBLIC
     act_foundation
+    act_logger
     PRIVATE
     act_text
     LibArchive::LibArchive
