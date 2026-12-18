@@ -15,6 +15,8 @@ its OS and the body of the methods: a method that is missing or different in a p
 
 - **Mutex:** Mutual exclusion between threads, for `std::lock_guard`
 - **RecursiveMutex:** The same, but the thread that holds it can take it again
+- **CriticalSection:** Protects a few instructions, from an interrupt too under FreeRTOS
+- **Notification:** Wakes a thread that waits, from an interrupt too under FreeRTOS
 - **ACT_OS_ASSERT:** The assertion of the port, for the checks of a library
 
 ## Dependencies
@@ -50,6 +52,35 @@ leaves it out when the toolchain has no threads, like `arm-none-eabi`.
 which can add about 7 KB and the heap functions to the image, or fail to link with an undefined
 `__dso_handle` in a project that does not use the start files of the compiler. Use
 `std::lock_guard`, and `try_lock()` with `unlock()` to take the mutex without waiting.
+
+### CriticalSection
+
+It is used as `Mutex`, and can be a global too. Under FreeRTOS, it masks the interrupts up to the
+limit of the kernel, so an interrupt can take it. What it protects must be short and must not call
+the kernel.
+
+Prefer `Mutex`, unless an interrupt uses what is protected: a mutex only delays the threads that want
+it, and a critical section delays everything. On Linux, both are a `std::mutex`.
+
+`CriticalSection::CAN_ALLOCATE` tells a library if the port has a heap it can use: true on Linux,
+false under FreeRTOS.
+
+### Notification
+
+```cpp
+#include "act_os/notification.hpp"
+
+m_notification.wait();   // In the thread that waits
+
+m_notification.notify(); // In any other one, or in an interrupt
+```
+
+- `notify()` made before `wait()` is not lost: `wait()` then returns at once. Several count as one.
+- It carries no data. Set the data first, then notify. The thread that waits reads the data again
+  each time it wakes.
+- One thread at most waits on a `Notification`.
+- That thread may destroy the object once `wait()` has returned, if nobody else will notify it.
+- `notify()` is never called while a `CriticalSection` is held.
 
 ### ACT_OS_ASSERT
 
@@ -110,12 +141,42 @@ add_subdirectory(path/to/act_cpp_packages/lib/act_os)
 - `INCLUDE_xTaskGetSchedulerState`
 - `INCLUDE_xSemaphoreGetMutexHolder`
 
+And this one to 2 or more:
+
+- `configTASK_NOTIFICATION_ARRAY_ENTRIES`
+
+`act_os` keeps the last notification of each task, number
+`configTASK_NOTIFICATION_ARRAY_ENTRIES - 1`. The project must not use that one. The others are free,
+number 0 included.
+
+`act_os` calls `xPortIsInsideInterrupt()` to know if it runs in an interrupt. The ports of the kernel
+for the Cortex-M have it. With another one, such as the POSIX port, the project declares it in
+`FreeRTOSConfig.h`, as a C function without argument that returns a `BaseType_t`, and defines it to
+return `pdTRUE` in an interrupt. `BaseType_t` is not declared yet in that file: write the type that
+the port gives it. [The configuration of the tests](../../tests/act_os_tests/freertos/config/FreeRTOSConfig.h)
+is an example.
+
+Without the start files of the compiler, a global object with a destructor, such as a `Mutex`, only
+links if the project is built with `-fno-use-cxa-atexit`: it needs `__dso_handle` otherwise.
+
 What it guarantees:
 
 - Nothing is allocated: the memory of the kernel mutex is in the object, and it is created at the
   first use.
 - Before the scheduler starts, `lock()` and `unlock()` do nothing and `try_lock()` returns true.
 - A task that holds a mutex is raised to the priority of the highest one that waits for it.
+- A `CriticalSection` and `Notification::notify()` can be used before the scheduler starts and in an
+  interrupt, if its priority allows calls to the kernel. They leave the interrupts as they were.
+- `notify()` in an interrupt asks for a switch to the task it wakes, if it is more urgent.
+
+RAM on a Cortex-M4:
+
+| Class             | Bytes |
+| ----------------- | ----- |
+| `CriticalSection` | 8     |
+| `Notification`    | 16    |
+
+The second notification also takes 4 bytes in each task.
 
 `act_os_freertos` is not installed by `cmake --install`.
 
@@ -126,8 +187,12 @@ A port can live in the repository of the project. It is a library target that:
 - gives `act_os_port/native_mutex.hpp`, which defines the type `act::os::NativeMutex`, and
   `act_os_port/native_recursive_mutex.hpp`, which defines `act::os::NativeRecursiveMutex`, each with
   a `constexpr` default constructor
+- gives in the same way `act_os_port/native_critical_section.hpp` for
+  `act::os::NativeCriticalSection`, with its constant `CAN_ALLOCATE`, and
+  `act_os_port/native_notification.hpp` for `act::os::NativeNotification`
 - gives `act_os_port/native_assert.hpp`, which defines the macro `ACT_OS_ASSERT(condition)`
-- defines the methods of `act::os::Mutex` and `act::os::RecursiveMutex`
+- defines the methods of `act::os::Mutex`, `act::os::RecursiveMutex`, `act::os::CriticalSection` and
+  `act::os::Notification`
 - exposes to its users the `include/` directory of `act_os` and the one that holds `act_os_port/`
 
 [`std/`](std/) and [`freertos/`](freertos/) are examples.
@@ -142,10 +207,21 @@ A port can live in the repository of the project. It is a library target that:
 | Calling `lock()` while the scheduler is suspended, even if it is free | -                            | `configASSERT`              |
 | Taking it in an interrupt                                             | -                            | `configASSERT` on Cortex-M4 |
 | Destroying it while a thread holds it                                 | Not detected                 | Not detected                |
+| Taking a `CriticalSection` twice                                      | `assert()`                   | `configASSERT`              |
+| Giving it back without holding it                                     | `assert()`                   | `configASSERT`              |
+| Two threads that take two of them in opposite orders                  | Not detected, can block      | -                           |
+| Taking it in an interrupt too urgent to call the kernel               | -                            | `configASSERT` on Cortex-M4 |
+| Two threads that wait on a `Notification`                             | Not detected                 | `configASSERT`              |
+| Waiting on it in an interrupt, or before the scheduler starts         | -                            | `configASSERT`              |
+| Waiting or notifying while a `CriticalSection` is held                | Not detected                 | Not detected                |
+| Destroying a `Notification` while a thread waits on it                | Not detected                 | Not detected                |
 
-For `std::mutex` and `std::recursive_mutex`, the first two are undefined behaviour: the Linux port
-remembers the thread that holds the mutex to turn them into an `assert()`. A build with `NDEBUG`
-detects none of them, nor a FreeRTOS project that does not define `configASSERT`.
+Taking a `std::mutex` twice in the same thread, or giving it back without holding it, is undefined
+behaviour, as for `std::recursive_mutex`: the Linux port remembers the thread that holds a mutex or
+a critical section to turn these mistakes into an `assert()`. Under FreeRTOS, two critical sections
+taken one inside the other cannot block: the interrupts stay masked until the outer one is given
+back. A build with `NDEBUG` detects none of these mistakes, nor a FreeRTOS project that does not
+define `configASSERT`.
 
 ## License
 

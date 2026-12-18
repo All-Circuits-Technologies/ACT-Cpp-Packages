@@ -6,6 +6,7 @@
 
 #include "act_os_port/native_mutex.hpp"
 #include "kernel_mutex.hpp"
+#include "kernel_state.hpp"
 
 #include "FreeRTOS.h"
 #include "semphr.h"

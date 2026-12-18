@@ -5,6 +5,7 @@
 #include "act_os/recursive_mutex.hpp"
 
 #include "kernel_mutex.hpp"
+#include "kernel_state.hpp"
 
 #include "FreeRTOS.h"
 #include "semphr.h"

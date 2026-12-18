@@ -14,8 +14,11 @@ act_add_unit_test(act_os_tests
     SOURCES
     test_assert.cpp
     test_assert_linux.cpp
+    test_critical_section.cpp
+    test_critical_section_linux.cpp
     test_mutex.cpp
     test_mutex_linux.cpp
+    test_notification.cpp
     test_recursive_mutex.cpp
     LIBS
     ${linux_port}
@@ -32,11 +35,16 @@ endif()
 act_add_unit_test(act_os_freertos_tests
     SOURCES
     early_mutexes.cpp
+    freertos/fake_interrupt.cpp
     freertos/main.cpp
-    freertos/mutex_trace.cpp
+    freertos/kernel_trace.cpp
     test_assert.cpp
+    test_critical_section.cpp
+    test_critical_section_freertos.cpp
     test_mutex.cpp
     test_mutex_freertos.cpp
+    test_notification.cpp
+    test_notification_freertos.cpp
     test_recursive_mutex.cpp
     test_recursive_mutex_freertos.cpp
     LIBS
@@ -46,8 +54,9 @@ target_include_directories(act_os_freertos_tests PRIVATE freertos)
 
 # A program of its own, run once per mistake, since the assertion stops it
 add_executable(act_os_freertos_mistakes
+    freertos/fake_interrupt.cpp
     freertos/mistakes.cpp
-    freertos/mutex_trace.cpp
+    freertos/kernel_trace.cpp
 )
 target_include_directories(act_os_freertos_mistakes PRIVATE freertos)
 target_link_libraries(act_os_freertos_mistakes PRIVATE act_os_freertos)
@@ -72,4 +81,18 @@ foreach(mistake IN ITEMS
     recursive_unlock_by_another
 )
     act_os_add_mistake_test(${mistake} freertos/recursive_mutex.cpp)
+endforeach()
+foreach(mistake IN ITEMS
+    critical_section_in_too_urgent_interrupt
+    critical_section_twice
+    critical_section_unlock_never_locked
+)
+    act_os_add_mistake_test(${mistake} freertos/critical_section.cpp)
+endforeach()
+foreach(mistake IN ITEMS
+    notification_two_wait
+    notification_wait_before_the_scheduler
+    notification_wait_in_interrupt
+)
+    act_os_add_mistake_test(${mistake} freertos/notification.cpp)
 endforeach()

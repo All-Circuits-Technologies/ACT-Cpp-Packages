@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -31,8 +32,18 @@
 
 #define configUSE_MUTEXES 1
 #define configUSE_RECURSIVE_MUTEXES 1
+#define configTASK_NOTIFICATION_ARRAY_ENTRIES 2
 #define INCLUDE_xTaskGetSchedulerState 1
 #define INCLUDE_xSemaphoreGetMutexHolder 1
+
+/*
+ * The POSIX port does not tell if it runs in an interrupt. The tests define it, with a task that
+ * plays the interrupt. Its type is BaseType_t, which is not declared yet.
+ */
+#ifdef __cplusplus
+extern "C"
+#endif
+    long xPortIsInsideInterrupt(void);
 
 /* For the tests themselves */
 #define INCLUDE_eTaskGetState 1
@@ -41,13 +52,20 @@
 #define INCLUDE_vTaskDelete 1
 #define INCLUDE_vTaskSuspend 1
 
-/* Not assert(), which a release build removes */
+/*
+ * Not assert(), which a release build removes. A critical section of this port blocks the signals,
+ * and abort() skips the handler of a blocked SIGABRT.
+ */
 #define configASSERT(condition)                                                                    \
     do                                                                                             \
     {                                                                                              \
         if (!(condition))                                                                          \
         {                                                                                          \
             fprintf(stderr, "%s:%d: Assertion `%s' failed\n", __FILE__, __LINE__, #condition);     \
+            sigset_t abortSignal;                                                                  \
+            sigemptyset(&abortSignal);                                                             \
+            sigaddset(&abortSignal, SIGABRT);                                                      \
+            pthread_sigmask(SIG_UNBLOCK, &abortSignal, NULL);                                      \
             abort();                                                                               \
         }                                                                                          \
     } while (0)
@@ -55,6 +73,17 @@
 /* Semaphores and mutexes are queues for the kernel, and the tests have no other queue */
 extern int deletedMutexesNb;
 #define traceQUEUE_DELETE(queue) ++deletedMutexesNb
+
+/* This port has no interrupt priority: the tests say that the interrupt may not call the kernel */
+extern int isInterruptTooUrgent;
+#define portASSERT_IF_INTERRUPT_PRIORITY_INVALID() configASSERT(!isInterruptTooUrgent)
+
+/* For the test that checks that nothing runs just before a task is woken */
+#ifdef __cplusplus
+extern "C"
+#endif
+    void PauseBeforeWake(void);
+#define traceENTER_xTaskGenericNotify(task, index, value, action, previous) PauseBeforeWake()
 
 /*
  * Called in the middle of the creation of a mutex. The sleep is longer than a tick: if the creation
