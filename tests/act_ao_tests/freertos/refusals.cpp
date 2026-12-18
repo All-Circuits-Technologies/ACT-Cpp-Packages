@@ -26,7 +26,7 @@ namespace
 #endif
 
 #ifdef WITHOUT_CAPACITY
-    using Object = ActiveObject<Message>;
+    using Object = HeapActiveObject<Message>;
 #else
     using Object = ActiveObject<Message, 4>;
 #endif

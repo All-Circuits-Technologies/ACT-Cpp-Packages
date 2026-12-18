@@ -75,7 +75,7 @@ act_add_refusal_tests(act_ao_freertos_refusal
     LIBS
     act_ao_freertos
     MISTAKES
-    WITHOUT_CAPACITY "give the active object a CAPACITY"
+    WITHOUT_CAPACITY "rather than a HeapActiveObject"
     WITHOUT_CONFIG "ThreadConfig needs its .stack"
     WITH_A_STRING "keep the data elsewhere and post a number"
     WITH_TWO_POINTERS "an active object callback holds one pointer at most"

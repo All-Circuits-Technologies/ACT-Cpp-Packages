@@ -16,6 +16,6 @@ constexpr bool IS_LIMITED = false;
 
 /** @brief The objects of test_active_object.cpp: without a limit, whatever capacity it asks for */
 template <typename TMsg, std::size_t /*CAPACITY*/>
-using TestedObject = ActiveObject<TMsg>;
+using TestedObject = HeapActiveObject<TMsg>;
 
 } // namespace act::ao

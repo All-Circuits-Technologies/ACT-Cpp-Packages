@@ -25,8 +25,11 @@
 namespace act::ao
 {
 
-/** @brief Capacity of an object whose queue has no limit, where the OS can allocate */
-inline constexpr std::size_t UNLIMITED = std::numeric_limits<std::size_t>::max();
+namespace detail
+{
+    /** @brief Capacity of a HeapActiveObject, whose queue has no limit */
+    inline constexpr std::size_t UNLIMITED = std::numeric_limits<std::size_t>::max();
+} // namespace detail
 
 /**
  * @brief An object with its own thread, which handles the messages that the others post
@@ -54,15 +57,16 @@ inline constexpr std::size_t UNLIMITED = std::numeric_limits<std::size_t>::max()
  * @tparam TMsg The type of the messages. One that is not trivially copyable also has a move, made
  *              under the critical section: short, without an allocation nor a post. On a port
  *              without allocation, a message holds no resource
- * @tparam CAPACITY The most messages it holds. They are then in the object: nothing is allocated
+ * @tparam CAPACITY The most messages it holds. They are then in the object: nothing is allocated.
+ *                  HeapActiveObject is the one without a limit
  */
-template <typename TMsg, std::size_t CAPACITY = UNLIMITED>
+template <typename TMsg, std::size_t CAPACITY>
 class ActiveObject final : public AbsActiveObject<TMsg>
 {
     static_assert(CAPACITY > 0, "an active object holds one message at least");
-    static_assert(CAPACITY != UNLIMITED || os::CriticalSection::CAN_ALLOCATE,
-                  "there is no allocation on this OS: give the active object a CAPACITY, as in "
-                  "ActiveObject<TMsg, 10>");
+    static_assert(CAPACITY != detail::UNLIMITED || os::CriticalSection::CAN_ALLOCATE,
+                  "there is no allocation on this OS: use an ActiveObject<TMsg, 10>, with a "
+                  "capacity, rather than a HeapActiveObject");
     static_assert(std::is_copy_constructible_v<TMsg>, "a message is copied when it is posted");
     static_assert(std::is_move_constructible_v<TMsg>,
                   "a message is moved into the queue: do not delete its move constructor");
@@ -192,7 +196,7 @@ class ActiveObject final : public AbsActiveObject<TMsg>
   private:
     using Callback = foundation::PointerCallback<const TMsg &>;
 
-    using Queue = std::conditional_t<CAPACITY == UNLIMITED,
+    using Queue = std::conditional_t<CAPACITY == detail::UNLIMITED,
                                      detail::UnlimitedQueue<TMsg>,
                                      detail::FixedQueue<TMsg, CAPACITY>>;
 
@@ -314,5 +318,17 @@ class ActiveObject final : public AbsActiveObject<TMsg>
 
     os::Thread m_thread;
 };
+
+/**
+ * @brief An ActiveObject whose queue has no limit: each message is allocated
+ *
+ * A post is only refused after stop(), so nothing slows down a source faster than the handler: the
+ * memory grows instead. It only builds where the OS can allocate. Prefer an ActiveObject with a
+ * capacity, on Linux too, when the sources can be faster than the handler.
+ *
+ * @tparam TMsg The type of the messages, as for ActiveObject
+ */
+template <typename TMsg>
+using HeapActiveObject = ActiveObject<TMsg, detail::UNLIMITED>;
 
 } // namespace act::ao

@@ -150,7 +150,7 @@ posts a message to another thread is always safe.
 value in its own thread.
 
 ```cpp
-// m_object is an act::ao::ActiveObject<float>
+// m_object is an act::ao::AbsActiveObject<float> &
 m_subscription = sensor.temperature().subscribe([this](const float &celsius) {
     if (!m_object.postEvent(celsius))
     {

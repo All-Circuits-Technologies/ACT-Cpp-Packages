@@ -32,7 +32,7 @@ namespace
     template <typename TMsg>
     struct Both
     {
-        ActiveObject<TMsg> unlimited;
+        HeapActiveObject<TMsg> unlimited;
         ActiveObject<TMsg, 4> limited;
     };
 
@@ -115,7 +115,7 @@ namespace
     };
 
     template <typename TMsg>
-    using Unlimited = ActiveObject<TMsg>;
+    using Unlimited = HeapActiveObject<TMsg>;
 
     template <typename TMsg>
     using Limited = ActiveObject<TMsg, 4>;
@@ -258,7 +258,7 @@ namespace
     TEST(ActiveObjectLinuxTest, HasNoLimit)
     {
         constexpr int messagesNb = 100000;
-        ActiveObject<int> object;
+        HeapActiveObject<int> object;
         Holder holder;
         object.start(holder);
         EXPECT_TRUE(object.postEvent(0));
@@ -284,7 +284,7 @@ namespace
         GTEST_FLAG_SET(death_test_style, "threadsafe");
         EXPECT_DEATH(
             {
-                ActiveObject<int> object;
+                HeapActiveObject<int> object;
                 object.start([](const int &) {});
                 object.start([](const int &) {});
             },
@@ -296,7 +296,7 @@ namespace
         GTEST_FLAG_SET(death_test_style, "threadsafe");
         EXPECT_DEATH(
             {
-                ActiveObject<int> object;
+                HeapActiveObject<int> object;
                 object.start([&object](const int &) { object.stop(); });
                 (void)object.postEvent(1);
                 object.stop();
@@ -310,7 +310,7 @@ namespace
         EXPECT_DEATH(
             {
                 os::Notification never;
-                ActiveObject<int> object;
+                HeapActiveObject<int> object;
                 object.start([&never](const int &) { never.wait(); });
                 (void)object.postEvent(1);
                 const os::TestThread other([&object]() { object.stop(); });

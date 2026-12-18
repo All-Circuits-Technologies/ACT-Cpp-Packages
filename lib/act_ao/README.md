@@ -13,7 +13,8 @@ the same guarantees on Linux and under FreeRTOS.
 
 ## Contents
 
-- **ActiveObject:** The object, with its thread and its queue
+- **ActiveObject:** The object, with its thread and its queue of fixed capacity
+- **HeapActiveObject:** The same with a queue without limit, where the OS can allocate
 - **AbsActiveObject:** What those who post see of it
 - **AbsActiveObjectHandler:** What it calls: `onStart()` once, then `handle()` for each message
 - **ManualActiveObject:** For the tests of a component: the same without a thread
@@ -29,73 +30,87 @@ the same guarantees on Linux and under FreeRTOS.
 target_link_libraries(your_target PRIVATE act_ao)
 ```
 
-### On Linux
+### A component posts, the program chooses the object
+
+A component only holds an `AbsActiveObject<TMsg> &`, and posts into it. It then builds on every OS,
+and its tests need no thread, see [Testing a component](#testing-a-component):
 
 ```cpp
-#include "act_ao/active_object.hpp"
-
-#include <string>
-
-class Journal
-{
-  public:
-    Journal()
-    {
-        m_object.start([this](const std::string &line) { write(line); }, {.name = "journal"});
-    }
-
-    void add(const std::string &line)
-    {
-        // Without a capacity, only refused after stop()
-        (void)m_object.postEvent(line);
-    }
-
-  private:
-    void write(const std::string &line);
-
-    act::ao::ActiveObject<std::string> m_object;
-};
-```
-
-Declare the object last in a class: it is then destroyed first, and its handler no longer runs when
-the other members are destroyed.
-
-### Under FreeRTOS
-
-A capacity, a priority and a stack are needed. Without one of them, it does not build.
-
-```cpp
-#include "act_ao/abs_active_object_handler.hpp"
-#include "act_ao/active_object.hpp"
-#include "act_os/thread.hpp"
+#include "act_ao/abs_active_object.hpp"
 
 struct Order
 {
     std::int32_t position;
 };
 
+class Panel
+{
+  public:
+    explicit Panel(act::ao::AbsActiveObject<Order> &orders) : m_orders(orders) {}
+
+    void press()
+    {
+        if (!m_orders.postEvent({.position = 100}))
+        {
+            // Refused: the queue is full
+        }
+    }
+
+  private:
+    act::ao::AbsActiveObject<Order> &m_orders;
+};
+```
+
+What handles the messages is a handler, or a callback:
+
+```cpp
+#include "act_ao/abs_active_object_handler.hpp"
+
 class Motor final : public act::ao::AbsActiveObjectHandler<Order>
 {
   public:
-    void onStart() override;                // In the task of the object, before any message
-    void handle(const Order &msg) override; // In the same task
+    void onStart() override;                // In the thread of the object, before any message
+    void handle(const Order &msg) override; // In the same thread
 };
+```
+
+A callback holds one pointer at most, as one of [`PointerCallback`](../act_foundation/README.md),
+and has no `onStart()`.
+
+The program declares the object, with its capacity, and starts it with what its OS needs.
+
+### Under FreeRTOS
+
+A capacity, a priority and a stack are needed. Without one of them, it does not build.
+
+```cpp
+#include "act_ao/active_object.hpp"
+#include "act_os/thread.hpp"
 
 static Motor motor;
 static act::ao::ActiveObject<Order, 10> orders;
 static act::os::ThreadStack<1024> stack; // In bytes
+static Panel panel(orders);
 
 orders.start(motor, {.name = "motor", .priority = 3, .stack = stack});
-
-// In a task, or in an interrupt
-if (!orders.postEvent({.position = 100}))
-{
-    // Refused
-}
 ```
 
-A callback and a handler do the same. The callback holds one pointer at most, as one of
-[`PointerCallback`](../act_foundation/README.md), and has no `onStart()`.
+`postEvent()` can also be called from an interrupt.
+
+### On Linux
+
+```cpp
+#include "act_ao/active_object.hpp"
+
+act::ao::ActiveObject<Order, 10> orders;
+Motor motor;
+Panel panel(orders);
+
+orders.start(motor, {.name = "motor"});
+```
+
+A class that owns its object declares it last: it is then destroyed first, and its handler no longer
+runs when the other members are destroyed.
 
 ## Rules
 
@@ -119,14 +134,16 @@ A callback and a handler do the same. The callback holds one pointer at most, as
 
 ## Choosing a capacity
 
-`ActiveObject<TMsg>` has no limit, and allocates each message. It only exists where the OS can
-allocate. `ActiveObject<TMsg, 10>` holds 10 messages in the object, and allocates nothing.
+`ActiveObject<TMsg, 10>` holds 10 messages in the object, and allocates nothing. The capacity is
+always given.
 
 The message being handled keeps its place until `handle()` returns. So count the messages that can
 arrive while the longest one is handled, and add one.
 
-On Linux, prefer a capacity too when the sources can be faster than the handler: without one, the
-memory grows.
+`HeapActiveObject<TMsg>` has no limit, and allocates each message. It only builds where the OS can
+allocate, and a post is only refused after `stop()`: nothing slows down a source faster than the
+handler, and the memory grows instead. Choose it on Linux only, when the sources cannot outrun the
+handler.
 
 ## When a post is refused
 
