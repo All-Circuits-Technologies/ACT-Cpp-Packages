@@ -5,6 +5,7 @@
 #include "act_os/mutex.hpp"
 
 #include "act_os_port/native_mutex.hpp"
+#include "kernel_mutex.hpp"
 
 #include "FreeRTOS.h"
 #include "semphr.h"
@@ -15,34 +16,12 @@ namespace act::os
 namespace
 {
 
-    /**
-     * @brief Tell if the kernel can be used
-     *
-     * Before, only one flow of control runs, so there is nothing to protect. And on a Cortex-M, a
-     * critical section of the kernel would leave the interrupts masked until the scheduler starts.
-     */
-    bool IsSchedulerStarted()
-    {
-        return xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED;
-    }
-
-    /** @brief Get the mutex of the kernel, created if this is its first use */
-    SemaphoreHandle_t GetHandle(NativeMutex &native)
-    {
-        taskENTER_CRITICAL();
-        if (native.handle == nullptr)
-        {
-            native.handle = xSemaphoreCreateMutexStatic(&native.storage);
-        }
-        const SemaphoreHandle_t handle = native.handle;
-        taskEXIT_CRITICAL();
-        return handle;
-    }
-
     /** @brief Get the mutex of the kernel to take it, which its holder must not do again */
     SemaphoreHandle_t GetHandleToTake(NativeMutex &native)
     {
-        const SemaphoreHandle_t handle = GetHandle(native);
+        const SemaphoreHandle_t handle = GetHandle(native, [](StaticSemaphore_t *storage) {
+            return xSemaphoreCreateMutexStatic(storage);
+        });
         configASSERT(xSemaphoreGetMutexHolder(handle) != xTaskGetCurrentTaskHandle());
         return handle;
     }

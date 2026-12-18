@@ -4,10 +4,12 @@
 
 /**
  * @file test_mutex_linux.cpp
- * @brief The mistakes the Linux port of Mutex detects, in the builds that keep assert()
+ * @brief The mistakes the Linux port of Mutex and RecursiveMutex detects, in the builds that keep
+ * assert()
  */
 
 #include "act_os/mutex.hpp"
+#include "act_os/recursive_mutex.hpp"
 
 #include "test_threads.hpp"
 
@@ -67,6 +69,35 @@ namespace
         EXPECT_DEATH(
             {
                 Mutex mutex;
+                RunInThreads(1, [&mutex]() { mutex.lock(); });
+                mutex.unlock();
+            },
+            "the thread that holds it");
+    }
+
+    TEST(RecursiveMutexDeathTest, GivenBackMoreTimesThanTakenAsserts)
+    {
+        GTEST_FLAG_SET(death_test_style, "threadsafe");
+
+        EXPECT_DEATH(
+            {
+                RecursiveMutex mutex;
+                mutex.lock();
+                mutex.lock();
+                mutex.unlock();
+                mutex.unlock();
+                mutex.unlock();
+            },
+            "the thread that holds it");
+    }
+
+    TEST(RecursiveMutexDeathTest, GivenBackByAnotherThreadAsserts)
+    {
+        GTEST_FLAG_SET(death_test_style, "threadsafe");
+
+        EXPECT_DEATH(
+            {
+                RecursiveMutex mutex;
                 RunInThreads(1, [&mutex]() { mutex.lock(); });
                 mutex.unlock();
             },

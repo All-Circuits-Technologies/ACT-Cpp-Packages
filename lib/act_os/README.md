@@ -14,6 +14,7 @@ its OS and the body of the methods: a method that is missing or different in a p
 ## Contents
 
 - **Mutex:** Mutual exclusion between threads, for `std::lock_guard`
+- **RecursiveMutex:** The same, but the thread that holds it can take it again
 
 ## Dependencies
 
@@ -36,6 +37,10 @@ const std::lock_guard lock(m_mutex); // m_mutex is an act::os::Mutex
 ```
 
 A mutex is neither copied nor moved. It can be a global, even one used before `main`.
+
+Use `Mutex`, unless the same thread must take it again, for example when a callback called under the
+lock calls back the object. `RecursiveMutex` then serves, and is free once given back as many times
+as taken. Elsewhere it hides a mistake that `Mutex` can detect. It has no `try_lock()`.
 
 `std::lock_guard` exists with every toolchain. `std::scoped_lock` does not: since GCC 14, libstdc++
 leaves it out when the toolchain has no threads, like `arm-none-eabi`.
@@ -85,6 +90,7 @@ add_subdirectory(path/to/act_cpp_packages/lib/act_os)
 
 - `configSUPPORT_STATIC_ALLOCATION`
 - `configUSE_MUTEXES`
+- `configUSE_RECURSIVE_MUTEXES`
 - `INCLUDE_xTaskGetSchedulerState`
 - `INCLUDE_xSemaphoreGetMutexHolder`
 
@@ -101,9 +107,10 @@ What it guarantees:
 
 A port can live in the repository of the project. It is a library target that:
 
-- gives `act_os_port/native_mutex.hpp`, which defines the type `act::os::NativeMutex`, with a
-  `constexpr` default constructor
-- defines the methods of `act::os::Mutex`
+- gives `act_os_port/native_mutex.hpp`, which defines the type `act::os::NativeMutex`, and
+  `act_os_port/native_recursive_mutex.hpp`, which defines `act::os::NativeRecursiveMutex`, each with
+  a `constexpr` default constructor
+- defines the methods of `act::os::Mutex` and `act::os::RecursiveMutex`
 - exposes to its users the `include/` directory of `act_os` and the one that holds `act_os_port/`
 
 [`std/`](std/) and [`freertos/`](freertos/) are examples.
@@ -112,16 +119,16 @@ A port can live in the repository of the project. It is a library target that:
 
 | Mistake                                                               | `act_os_std`                 | `act_os_freertos`           |
 | --------------------------------------------------------------------- | ---------------------------- | --------------------------- |
-| Taking a mutex twice in the same thread                               | `assert()`                   | `configASSERT`              |
-| Giving it back without holding it                                     | `assert()`                   | `configASSERT`              |
+| Taking a `Mutex` twice in the same thread                             | `assert()`                   | `configASSERT`              |
+| Giving it back without holding it, or more times than taken           | `assert()`                   | `configASSERT`              |
 | Taking it before the scheduler starts, giving it back after           | -                            | `configASSERT`              |
 | Calling `lock()` while the scheduler is suspended, even if it is free | -                            | `configASSERT`              |
 | Taking it in an interrupt                                             | -                            | `configASSERT` on Cortex-M4 |
 | Destroying it while a thread holds it                                 | Not detected                 | Not detected                |
 
-For `std::mutex`, the first two are undefined behaviour: the Linux port remembers the thread that
-holds the mutex to turn them into an `assert()`. A build with `NDEBUG` detects none of them, nor a
-FreeRTOS project that does not define `configASSERT`.
+For `std::mutex` and `std::recursive_mutex`, the first two are undefined behaviour: the Linux port
+remembers the thread that holds the mutex to turn them into an `assert()`. A build with `NDEBUG`
+detects none of them, nor a FreeRTOS project that does not define `configASSERT`.
 
 ## License
 

@@ -8,6 +8,9 @@
  */
 
 #include "act_os/mutex.hpp"
+#include "act_os/recursive_mutex.hpp"
+
+#include "test_threads.hpp"
 
 #include "FreeRTOS.h"
 #include "task.h"
@@ -25,6 +28,7 @@ void MakeMistake(void *name)
 {
     const std::string_view mistake = static_cast<const char *>(name);
     act::os::Mutex mutex;
+    act::os::RecursiveMutex recursiveMutex;
     if (mistake == "double_lock")
     {
         mutex.lock();
@@ -39,6 +43,21 @@ void MakeMistake(void *name)
     else if (mistake == "unlock_never_locked")
     {
         mutex.unlock();
+    }
+    else if (mistake == "recursive_unlock_too_many")
+    {
+        recursiveMutex.lock();
+        recursiveMutex.unlock();
+        recursiveMutex.unlock();
+    }
+    else if (mistake == "recursive_unlock_never_locked")
+    {
+        recursiveMutex.unlock();
+    }
+    else if (mistake == "recursive_unlock_by_another")
+    {
+        act::os::RunInThreads(1, [&recursiveMutex]() { recursiveMutex.lock(); });
+        recursiveMutex.unlock();
     }
     vTaskEndScheduler();
 }

@@ -14,6 +14,7 @@ act_add_unit_test(act_os_tests
     SOURCES
     test_mutex.cpp
     test_mutex_linux.cpp
+    test_recursive_mutex.cpp
     LIBS
     ${linux_port}
 )
@@ -28,10 +29,13 @@ endif()
 
 act_add_unit_test(act_os_freertos_tests
     SOURCES
+    early_mutexes.cpp
     freertos/main.cpp
     freertos/mutex_trace.cpp
     test_mutex.cpp
     test_mutex_freertos.cpp
+    test_recursive_mutex.cpp
+    test_recursive_mutex_freertos.cpp
     LIBS
     act_os_freertos
 )
@@ -42,12 +46,26 @@ add_executable(act_os_freertos_mistakes
     freertos/mistakes.cpp
     freertos/mutex_trace.cpp
 )
+target_include_directories(act_os_freertos_mistakes PRIVATE freertos)
 target_link_libraries(act_os_freertos_mistakes PRIVATE act_os_freertos)
-foreach(mistake IN ITEMS double_lock double_unlock unlock_never_locked)
+
+# The assertion must be the one of the given source of the port. Without it, some mistakes wait for
+# ever
+function(act_os_add_mistake_test mistake source)
+    string(REPLACE "." "\\." source_regex "${source}")
     add_test(NAME act_os_freertos_${mistake} COMMAND act_os_freertos_mistakes ${mistake})
-    # The assertion must be the one of the port. Without it, a double lock waits for ever
     set_tests_properties(act_os_freertos_${mistake} PROPERTIES
-        PASS_REGULAR_EXPRESSION "freertos/mutex\\.cpp:[0-9]+: Assertion"
+        PASS_REGULAR_EXPRESSION "${source_regex}:[0-9]+: Assertion"
         TIMEOUT 10
     )
+endfunction()
+foreach(mistake IN ITEMS double_lock double_unlock unlock_never_locked)
+    act_os_add_mistake_test(${mistake} freertos/mutex.cpp)
+endforeach()
+foreach(mistake IN ITEMS
+    recursive_unlock_too_many
+    recursive_unlock_never_locked
+    recursive_unlock_by_another
+)
+    act_os_add_mistake_test(${mistake} freertos/recursive_mutex.cpp)
 endforeach()

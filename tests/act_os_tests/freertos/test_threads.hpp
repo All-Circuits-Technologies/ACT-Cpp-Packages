@@ -72,6 +72,32 @@ class TestTask
 };
 
 /**
+ * @brief Thread that starts a body at once, at the priority of its creator. Its destructor waits
+ *        for the end of the body
+ *
+ * @warning The body has the limits of that of TestTask
+ */
+class TestThread
+{
+    /* ## Constructors */
+  public:
+    explicit TestThread(std::function<void()> body)
+        : m_task(std::move(body), uxTaskPriorityGet(nullptr))
+    {
+    }
+
+    /* ## Data members */
+  private:
+    TestTask m_task;
+};
+
+/** @brief Make the calling thread sleep. With 0, it only lets the others run */
+inline void SleepMs(int durationMs)
+{
+    vTaskDelay(pdMS_TO_TICKS(durationMs));
+}
+
+/**
  * @brief Run the same body in several tasks at once, and wait for all of them
  */
 inline void RunInThreads(int threadsNb, const std::function<void()> &body)

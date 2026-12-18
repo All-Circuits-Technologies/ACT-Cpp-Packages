@@ -35,7 +35,7 @@ int main(int argc, char **argv)
 {
     testing::InitGoogleMock(&argc, argv);
 
-    act::os::UseMutexBeforeTheScheduler();
+    act::os::UseBeforeTheScheduler();
 
     int result = 1;
     static StaticTask_t CONTROL;

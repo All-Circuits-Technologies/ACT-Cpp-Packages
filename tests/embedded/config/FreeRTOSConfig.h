@@ -27,6 +27,7 @@
 #define configKERNEL_PROVIDED_STATIC_MEMORY 1
 
 #define configUSE_MUTEXES 1
+#define configUSE_RECURSIVE_MUTEXES 1
 #define INCLUDE_xTaskGetSchedulerState 1
 #define INCLUDE_xSemaphoreGetMutexHolder 1
 #define INCLUDE_vTaskDelay 1

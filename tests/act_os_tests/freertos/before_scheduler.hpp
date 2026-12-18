@@ -7,7 +7,11 @@
 namespace act::os
 {
 
-/** @brief Use a mutex that a test checks later. Called by main before it starts the scheduler */
-void UseMutexBeforeTheScheduler();
+/**
+ * @brief Use what a test checks later. Called by main before it starts the scheduler
+ *
+ * Each test program defines its own.
+ */
+void UseBeforeTheScheduler();
 
 } // namespace act::os

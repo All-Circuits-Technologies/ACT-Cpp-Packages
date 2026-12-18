@@ -39,6 +39,7 @@ endif()
 if(act_os_std_needed AND NOT CMAKE_SYSTEM_NAME STREQUAL "Generic")
     add_library(act_os_std STATIC
         std/mutex.cpp
+        std/recursive_mutex.cpp
     )
 
     target_include_directories(act_os_std
@@ -75,6 +76,7 @@ if(TARGET freertos_kernel)
     # project that uses another port
     add_library(act_os_freertos STATIC EXCLUDE_FROM_ALL
         freertos/mutex.cpp
+        freertos/recursive_mutex.cpp
     )
 
     # Not installed: its headers would overwrite those of act_os_std
