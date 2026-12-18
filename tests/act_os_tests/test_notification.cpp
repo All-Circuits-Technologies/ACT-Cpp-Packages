@@ -4,15 +4,17 @@
 
 /**
  * @file test_notification.cpp
- * @brief Unit tests of Notification that every port must pass: the wait, what is notified before
- * it, and no notification lost between two threads.
+ * @brief Unit tests of Notification that every port must pass: the wait, with a deadline too, what
+ * is notified before it, and no notification lost between two threads.
  */
 
+#include "act_os/clock.hpp"
 #include "act_os/notification.hpp"
 
 #include "test_threads.hpp"
 
 #include <atomic>
+#include <chrono>
 #include <type_traits>
 
 #include <gtest/gtest.h>
@@ -153,6 +155,75 @@ namespace
         }
 
         SUCCEED();
+    }
+
+    TEST(NotificationTest, WaitUntilReturnsWhenNotified)
+    {
+        constexpr std::chrono::milliseconds notifiedAfter(20);
+        constexpr std::chrono::seconds deadline(1);
+        constexpr std::chrono::milliseconds backBefore(500);
+        Notification notification;
+        bool isNotified = false;
+        Clock::duration waited{};
+
+        {
+            const TestThread notifier([&notification, notifiedAfter]() {
+                SleepMs(static_cast<int>(notifiedAfter.count()));
+                notification.notify();
+            });
+            const Clock::time_point start = Clock::now();
+            isNotified = notification.waitUntil(start + deadline);
+            waited = Clock::now() - start;
+        }
+
+        EXPECT_TRUE(isNotified);
+        EXPECT_LT(waited, backBefore);
+    }
+
+    TEST(NotificationTest, WaitUntilReturnsAtTheDeadline)
+    {
+        constexpr std::chrono::milliseconds delay(30);
+        Notification notification;
+
+        const Clock::time_point deadline = Clock::now() + delay;
+        const bool isNotified = notification.waitUntil(deadline);
+
+        EXPECT_FALSE(isNotified);
+        EXPECT_GE(Clock::now(), deadline);
+    }
+
+    TEST(NotificationTest, WaitUntilInThePastReturnsAtOnce)
+    {
+        constexpr std::chrono::milliseconds late(1);
+        constexpr std::chrono::milliseconds atOnce(10);
+        Notification notification;
+
+        const Clock::time_point start = Clock::now();
+        const bool isNotified = notification.waitUntil(start - late);
+        const Clock::duration waited = Clock::now() - start;
+        notification.notify();
+        const bool isNotifiedBefore = notification.waitUntil(start - late);
+
+        EXPECT_FALSE(isNotified);
+        EXPECT_LT(waited, atOnce);
+        EXPECT_TRUE(isNotifiedBefore);
+    }
+
+    TEST(NotificationTest, WaitUntilThenWait)
+    {
+        constexpr std::chrono::milliseconds delay(5);
+        Notification notification;
+
+        // A deadline reached leaves nothing behind, and the next notification is not lost
+        EXPECT_FALSE(notification.waitUntil(Clock::now() + delay));
+        {
+            const TestThread notifier([&notification]() {
+                SleepMs(WAIT_MS);
+                notification.notify();
+            });
+            notification.wait();
+        }
+        EXPECT_FALSE(notification.waitUntil(Clock::now() + delay));
     }
 
     TEST(NotificationTest, NeitherCopiedNorMoved)

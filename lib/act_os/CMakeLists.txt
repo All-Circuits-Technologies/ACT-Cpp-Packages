@@ -38,6 +38,7 @@ endif()
 # forgets ACT_OS_PORT gets the error of the check below.
 if(act_os_std_needed AND NOT CMAKE_SYSTEM_NAME STREQUAL "Generic")
     add_library(act_os_std STATIC
+        std/clock.cpp
         std/critical_section.cpp
         std/mutex.cpp
         std/notification.cpp
@@ -79,6 +80,7 @@ if(TARGET freertos_kernel)
     # Only built for a target that links it: the configuration of the kernel may not suit it in a
     # project that uses another port
     add_library(act_os_freertos STATIC EXCLUDE_FROM_ALL
+        freertos/clock.cpp
         freertos/critical_section.cpp
         freertos/mutex.cpp
         freertos/notification.cpp

@@ -14,6 +14,7 @@ act_add_unit_test(act_os_tests
     SOURCES
     test_assert.cpp
     test_assert_linux.cpp
+    test_clock.cpp
     test_critical_section.cpp
     test_critical_section_linux.cpp
     test_mutex.cpp
@@ -41,6 +42,8 @@ act_add_unit_test(act_os_freertos_tests
     freertos/main.cpp
     freertos/kernel_trace.cpp
     test_assert.cpp
+    test_clock.cpp
+    test_clock_freertos.cpp
     test_critical_section.cpp
     test_critical_section_freertos.cpp
     test_mutex.cpp
@@ -51,6 +54,7 @@ act_add_unit_test(act_os_freertos_tests
     test_recursive_mutex_freertos.cpp
     test_thread.cpp
     test_thread_freertos.cpp
+    test_tick_count_freertos.cpp
     LIBS
     act_os_freertos
 )

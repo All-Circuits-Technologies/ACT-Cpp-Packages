@@ -4,6 +4,7 @@
 
 #include "early_mutexes.hpp"
 
+#include "act_os/clock.hpp"
 #include "act_os/critical_section.hpp"
 #include "act_os/mutex.hpp"
 #include "act_os/notification.hpp"
@@ -29,6 +30,9 @@ constinit int EARLY_SECTION_USES_NB = 0;
 constinit Notification EARLY_NOTIFICATION;
 Thread &EARLY_THREAD = *new Thread; // NOLINT(cppcoreguidelines-owning-memory): never destroyed
 constinit std::atomic<bool> IS_EARLY_THREAD_RUN = false;
+constinit Clock::time_point EARLY_TIME;
+constinit bool IS_MASKED_BEFORE_EARLY_TIME = false;
+constinit bool IS_MASKED_AFTER_EARLY_TIME = false;
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 
 void UseBeforeTheScheduler()
@@ -51,6 +55,10 @@ void UseBeforeTheScheduler()
     RunAsInterrupt(useSection);
 
     EARLY_NOTIFICATION.notify();
+
+    IS_MASKED_BEFORE_EARLY_TIME = IsTickMasked();
+    EARLY_TIME = Clock::now();
+    IS_MASKED_AFTER_EARLY_TIME = IsTickMasked();
 
     EARLY_THREAD.start(TestConfig(EARLY_STACK), []() { IS_EARLY_THREAD_RUN = true; });
 }

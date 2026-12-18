@@ -7,6 +7,8 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+#include <signal.h> // NOLINT(modernize-deprecated-headers,hicpp-deprecated-headers): of POSIX
+
 namespace act::os
 {
 
@@ -19,6 +21,15 @@ struct FakeInterrupt
 
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): read by the kernel
 extern constinit FakeInterrupt FAKE_INTERRUPT;
+
+/** @brief Tell if the tick is masked: it is a signal of the POSIX port, which a critical section
+ * blocks */
+inline bool IsTickMasked()
+{
+    sigset_t blocked;
+    pthread_sigmask(SIG_BLOCK, nullptr, &blocked);
+    return sigismember(&blocked, SIGALRM) == 1;
+}
 
 /**
  * @brief Run a body as an interrupt would
