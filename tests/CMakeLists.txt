@@ -46,6 +46,38 @@ function(act_add_unit_test test_name)
 endfunction()
 
 # -----------------------------------------------------------------------------
+# Helpers: declare a program that makes mistakes under FreeRTOS, then a test for each of them.
+#
+#   act_add_freertos_mistakes(<prefix>_mistakes SOURCES <src>... LIBS <lib>...)
+#   act_add_mistake_test(<prefix> <mistake> <source> [<text>])
+#
+# The program runs once per mistake, since the assertion stops it. The assertion must be the one of
+# the given source of a library, and hold the text, if any. Without it, some mistakes wait for ever.
+# -----------------------------------------------------------------------------
+function(act_add_freertos_mistakes program)
+    cmake_parse_arguments(ARG "" "" "SOURCES;LIBS" ${ARGN})
+
+    set(freertos_dir ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/act_os_tests/freertos)
+    add_executable(${program}
+        ${ARG_SOURCES}
+        ${freertos_dir}/fake_interrupt.cpp
+        ${freertos_dir}/kernel_trace.cpp
+        ${freertos_dir}/mistakes_main.cpp
+    )
+    target_include_directories(${program} PRIVATE ${freertos_dir})
+    target_link_libraries(${program} PRIVATE ${ARG_LIBS})
+endfunction()
+
+function(act_add_mistake_test prefix mistake source)
+    string(REPLACE "." "\\." source_regex "${source}")
+    add_test(NAME ${prefix}_${mistake} COMMAND ${prefix}_mistakes ${mistake})
+    set_tests_properties(${prefix}_${mistake} PROPERTIES
+        PASS_REGULAR_EXPRESSION "${source_regex}:[0-9]+: Assertion.*${ARGN}"
+        TIMEOUT 10
+    )
+endfunction()
+
+# -----------------------------------------------------------------------------
 # Helper: check that a source builds, but not with the mistakes that its macros make, and that the
 # compiler then prints what to do.
 #
@@ -85,6 +117,7 @@ endfunction()
 # -----------------------------------------------------------------------------
 add_subdirectory(common)
 
+add_subdirectory(act_ao_tests)
 add_subdirectory(act_archive_tests)
 add_subdirectory(act_db_core_tests)
 add_subdirectory(act_db_sqlite_tests)

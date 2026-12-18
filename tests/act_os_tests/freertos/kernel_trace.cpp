@@ -13,6 +13,8 @@ int deletedMutexesNb = 0;
 
 int isInterruptTooUrgent = 0;
 
+int schedulerSuspensionsNb = 0;
+
 constinit act::os::WakePause act::os::WAKE_PAUSE;
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 

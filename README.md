@@ -36,6 +36,7 @@ general-purpose applications developed by All-Circuits Technologies.
 
 | Library                                                    | Description                                                                                  |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [`act_ao`](lib/act_ao/README.md)                           | Active objects: a thread and its queue of messages, on Linux and under FreeRTOS.             |
 | [`act_archive`](lib/act_archive/README.md)                 | Archive writing and reading (ZIP in memory, nested archives), with safe paths and limits.    |
 | [`act_db_core`](lib/act_db_core/README.md)                 | Database engine-agnostic core with connection management, query execution, and transactions. |
 | [`act_db_sqlite`](lib/act_db_sqlite/README.md)             | SQLite database management with abstraction layer.                                           |
@@ -58,7 +59,7 @@ general-purpose applications developed by All-Circuits Technologies.
 - **C++ Standard:** C++20 or later
 - **CMake:** Version 3.23 or later (3.25 or later to use the presets)
 - **Compiler:** GCC 13+ or Clang 18+
-- **OS:** Linux (some libraries are Linux-specific), and FreeRTOS for `act_os` and
+- **OS:** Linux (some libraries are Linux-specific), and FreeRTOS for `act_os`, `act_ao` and
   `act_stream`
 
 ### Dependencies
@@ -125,7 +126,7 @@ The CI runs the same three commands on every push.
 ### Build for a Cortex-M4
 
 The `cortex-m4` preset builds the libraries that support a microcontroller, `act_foundation`,
-`act_os` with its FreeRTOS port and `act_stream`, in `build/cortex-m4/`:
+`act_os` with its FreeRTOS port, `act_ao` and `act_stream`, in `build/cortex-m4/`:
 
 ```bash
 cmake --preset cortex-m4

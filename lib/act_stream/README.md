@@ -146,6 +146,21 @@ cancels.
 To avoid it, always take them in the same order, or do not emit in a callback. A callback that only
 posts a message to another thread is always safe.
 
+[`act_ao`](../act_ao/README.md) does it: the callback posts to an active object, which handles the
+value in its own thread.
+
+```cpp
+// m_object is an act::ao::AbsActiveObject<float> &
+m_subscription = sensor.temperature().subscribe([this](const float &celsius) {
+    if (!m_object.postEvent(celsius))
+    {
+        // Refused: the next value replaces it
+    }
+});
+```
+
+Cancel the subscription before `stop()`.
+
 ## On a microcontroller
 
 - `act_os` needs a port, and `FreeRTOSConfig.h` some options: see

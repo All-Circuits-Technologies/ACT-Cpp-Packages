@@ -56,59 +56,51 @@ act_add_unit_test(act_os_freertos_tests
 )
 target_include_directories(act_os_freertos_tests PRIVATE freertos)
 
-# A program of its own, run once per mistake, since the assertion stops it
-add_executable(act_os_freertos_mistakes
-    freertos/fake_interrupt.cpp
+# The mistakes of the callers
+act_add_freertos_mistakes(act_os_freertos_mistakes
+    SOURCES
     freertos/mistakes.cpp
-    freertos/kernel_trace.cpp
+    LIBS
+    act_os_freertos
 )
-target_include_directories(act_os_freertos_mistakes PRIVATE freertos)
-target_link_libraries(act_os_freertos_mistakes PRIVATE act_os_freertos)
-
-# The assertion must be the one of the given source of the port, and hold the text given last, if any.
-# Without it, some mistakes wait for ever
-function(act_os_add_mistake_test mistake source)
-    string(REPLACE "." "\\." source_regex "${source}")
-    add_test(NAME act_os_freertos_${mistake} COMMAND act_os_freertos_mistakes ${mistake})
-    set_tests_properties(act_os_freertos_${mistake} PROPERTIES
-        PASS_REGULAR_EXPRESSION "${source_regex}:[0-9]+: Assertion.*${ARGN}"
-        TIMEOUT 10
-    )
-endfunction()
-act_os_add_mistake_test(assert_fails freertos/mistakes.cpp)
 foreach(mistake IN ITEMS double_lock double_unlock unlock_never_locked)
-    act_os_add_mistake_test(${mistake} freertos/mutex.cpp)
+    act_add_mistake_test(act_os_freertos ${mistake} freertos/mutex.cpp)
 endforeach()
+act_add_mistake_test(act_os_freertos assert_fails freertos/mistakes.cpp "an assertion of the port")
 foreach(mistake IN ITEMS
     recursive_unlock_too_many
     recursive_unlock_never_locked
     recursive_unlock_by_another
 )
-    act_os_add_mistake_test(${mistake} freertos/recursive_mutex.cpp)
+    act_add_mistake_test(act_os_freertos ${mistake} freertos/recursive_mutex.cpp)
 endforeach()
 foreach(mistake IN ITEMS
     critical_section_in_too_urgent_interrupt
     critical_section_twice
     critical_section_unlock_never_locked
 )
-    act_os_add_mistake_test(${mistake} freertos/critical_section.cpp)
+    act_add_mistake_test(act_os_freertos ${mistake} freertos/critical_section.cpp)
 endforeach()
 foreach(mistake IN ITEMS
     notification_two_wait
     notification_wait_before_the_scheduler
     notification_wait_in_interrupt
 )
-    act_os_add_mistake_test(${mistake} freertos/notification.cpp)
+    act_add_mistake_test(act_os_freertos ${mistake} freertos/notification.cpp)
 endforeach()
-act_os_add_mistake_test(thread_join_before_the_scheduler freertos/notification.cpp)
-act_os_add_mistake_test(thread_join_by_two_tasks freertos/thread.cpp isTheOnlyJoin)
-act_os_add_mistake_test(thread_join_itself freertos/thread.cpp isCurrent)
-act_os_add_mistake_test(thread_join_never_started freertos/thread.cpp isStarted)
-act_os_add_mistake_test(thread_priority_of_idle freertos/thread.cpp tskIDLE_PRIORITY)
-act_os_add_mistake_test(thread_priority_too_high freertos/thread.cpp configMAX_PRIORITIES)
-act_os_add_mistake_test(thread_stack_too_small freertos/thread.cpp configMINIMAL_STACK_SIZE)
-act_os_add_mistake_test(thread_start_in_interrupt freertos/thread.cpp xPortIsInsideInterrupt)
-act_os_add_mistake_test(thread_start_twice freertos/thread.cpp isStarted)
+act_add_mistake_test(act_os_freertos thread_join_before_the_scheduler freertos/notification.cpp)
+act_add_mistake_test(act_os_freertos thread_join_by_two_tasks
+    freertos/thread.cpp isTheOnlyJoin)
+act_add_mistake_test(act_os_freertos thread_join_itself freertos/thread.cpp isCurrent)
+act_add_mistake_test(act_os_freertos thread_join_never_started freertos/thread.cpp isStarted)
+act_add_mistake_test(act_os_freertos thread_priority_of_idle freertos/thread.cpp tskIDLE_PRIORITY)
+act_add_mistake_test(act_os_freertos thread_priority_too_high
+    freertos/thread.cpp configMAX_PRIORITIES)
+act_add_mistake_test(act_os_freertos thread_stack_too_small
+    freertos/thread.cpp configMINIMAL_STACK_SIZE)
+act_add_mistake_test(act_os_freertos thread_start_in_interrupt
+    freertos/thread.cpp xPortIsInsideInterrupt)
+act_add_mistake_test(act_os_freertos thread_start_twice freertos/thread.cpp isStarted)
 
 act_add_refusal_tests(act_os_freertos_refusal
     SOURCE

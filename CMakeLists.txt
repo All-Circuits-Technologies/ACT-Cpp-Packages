@@ -8,6 +8,7 @@
 #
 # Modular C++ library collection:
 #
+#   - ao         : Active object, a thread with its queue of messages
 #   - db_core    : Core database management classes
 #   - foundation : Base classes and design patterns (no dependencies)
 #   - num        : Numeric utilities for float, double and integer values (no dependencies)
@@ -61,10 +62,12 @@ endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
     # The libraries that work without an OS, or have a port for FreeRTOS
+    add_subdirectory(lib/act_ao)
     add_subdirectory(lib/act_foundation)
     add_subdirectory(lib/act_os)
     add_subdirectory(lib/act_stream)
 else()
+    add_subdirectory(lib/act_ao)
     add_subdirectory(lib/act_archive)
     add_subdirectory(lib/act_db_core)
     add_subdirectory(lib/act_files)

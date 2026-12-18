@@ -6,6 +6,8 @@
 
 #include "act_os/thread.hpp"
 
+#include "fake_interrupt.hpp"
+
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -98,21 +100,32 @@ class TestThread
 constexpr std::size_t EARLY_STACK = 2;
 
 /**
- * @brief Get the config of a thread that runs at the priority of the tests
+ * @brief Get the config of a thread
  * @param stack Which of the stacks: two threads that run together do not have the same
+ * @param isUrgent Whether it is more urgent than the tests, or has their priority
  */
-inline ThreadConfig TestConfig(std::size_t stack = 0)
+inline ThreadConfig TestConfig(std::size_t stack = 0, bool isUrgent = false)
 {
-    constexpr UBaseType_t priority = 2;
+    constexpr UBaseType_t testsPriority = 2;
+    constexpr UBaseType_t urgentPriority = 4;
     static std::array<ThreadStack<configMINIMAL_STACK_SIZE * sizeof(StackType_t)>, EARLY_STACK + 1>
         STACKS;
-    return {.name = "test", .priority = priority, .stack = STACKS.at(stack)};
+    return {.name = "test",
+            .priority = isUrgent ? urgentPriority : testsPriority,
+            .stack = STACKS.at(stack)};
 }
 
 /** @brief Make the calling thread sleep. With 0, it only lets the others run */
 inline void SleepMs(int durationMs)
 {
     vTaskDelay(pdMS_TO_TICKS(durationMs));
+}
+
+/** @brief Run a body in an interrupt where the port has them: a simulated one here */
+template <typename TBody>
+void RunInInterrupt(const TBody &body)
+{
+    RunAsInterrupt(body);
 }
 
 /**
