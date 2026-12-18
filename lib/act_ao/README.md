@@ -231,10 +231,10 @@ without the stack:
 
 | Object                 | Bytes |
 | ---------------------- | ----- |
-| 10 messages of 4 bytes | 216   |
-| 10 messages of 8 bytes | 256   |
+| 10 messages of 4 bytes | 224   |
+| 10 messages of 8 bytes | 264   |
 
-That is 176 bytes and the messages. 120 of them are those of `act::os::Thread`.
+That is 184 bytes and the messages. 124 of them are those of `act::os::Thread`.
 
 ## Mistakes of the caller
 

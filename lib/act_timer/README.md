@@ -230,9 +230,9 @@ without the stack:
 | Object         | Bytes |
 | -------------- | ----- |
 | `Timer`        | 56    |
-| `TimerManager` | 328   |
+| `TimerManager` | 336   |
 
-120 bytes of the manager are those of `act::os::Thread`.
+124 bytes of the manager are those of `act::os::Thread`.
 
 ## Mistakes of the caller
 

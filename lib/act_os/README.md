@@ -258,8 +258,8 @@ RAM on a Cortex-M4:
 | Class             | Bytes |
 | ----------------- | ----- |
 | `CriticalSection` | 8     |
-| `Notification`    | 16    |
-| `Thread`          | 120   |
+| `Notification`    | 20    |
+| `Thread`          | 124   |
 
 `Clock` has no object: it shares one critical section of 8 bytes with every caller.
 
