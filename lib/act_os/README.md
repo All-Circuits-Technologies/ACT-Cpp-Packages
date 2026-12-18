@@ -126,9 +126,9 @@ A port can live in the repository of the project. It is a library target that:
 | Taking it in an interrupt                                             | -                            | `configASSERT` on Cortex-M4 |
 | Destroying it while a thread holds it                                 | Not detected                 | Not detected                |
 
-For `std::mutex`, the first two are undefined behaviour: the Linux port remembers the thread that
-holds the mutex to turn them into an `assert()`. A build with `NDEBUG` detects none of them, nor a
-FreeRTOS project that does not define `configASSERT`.
+For `std::mutex` and `std::recursive_mutex`, the first two are undefined behaviour: the Linux port
+remembers the thread that holds the mutex to turn them into an `assert()`. A build with `NDEBUG`
+detects none of them, nor a FreeRTOS project that does not define `configASSERT`.
 
 ## License
 
