@@ -24,7 +24,8 @@ act_foundation (`AbsLogger`, `LogsLevel`, `LoggerStream`).
 
 ## Building a text
 
-The CMake option `ACT_TEXT` chooses how `act_logger/text.hpp` builds the text of a message:
+The CMake option `ACT_TEXT` chooses, for the whole build, how `act_logger/text.hpp` builds the
+text of a message. It takes a keyword and not a target, as the engines belong to this library:
 
 | `ACT_TEXT`        | Built with                             | Length                        |
 | ----------------- | ------------------------------------- | ----------------------------- |
