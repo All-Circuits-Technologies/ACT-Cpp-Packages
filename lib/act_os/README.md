@@ -15,6 +15,7 @@ its OS and the body of the methods: a method that is missing or different in a p
 
 - **Mutex:** Mutual exclusion between threads, for `std::lock_guard`
 - **RecursiveMutex:** The same, but the thread that holds it can take it again
+- **ACT_OS_ASSERT:** The assertion of the port, for the checks of a library
 
 ## Dependencies
 
@@ -49,6 +50,21 @@ leaves it out when the toolchain has no threads, like `arm-none-eabi`.
 which can add about 7 KB and the heap functions to the image, or fail to link with an undefined
 `__dso_handle` in a project that does not use the start files of the compiler. Use
 `std::lock_guard`, and `try_lock()` with `unlock()` to take the mutex without waiting.
+
+### ACT_OS_ASSERT
+
+```cpp
+#include "act_os/assert.hpp"
+
+ACT_OS_ASSERT(delay >= MIN_DELAY && "a delay is 1 ms at least");
+```
+
+- It is `assert()` on Linux, and `configASSERT` under FreeRTOS: the handler of the project gets the
+  failure, and the C library is not pulled, nor its heap.
+- A library that checks its callers with it has the same checks on both ports, without a word of
+  FreeRTOS.
+- Its condition is not evaluated where the port drops it: with `NDEBUG` on Linux, without a
+  `configASSERT` in `FreeRTOSConfig.h`. So it has no side effect.
 
 ## Choosing the port
 
@@ -110,6 +126,7 @@ A port can live in the repository of the project. It is a library target that:
 - gives `act_os_port/native_mutex.hpp`, which defines the type `act::os::NativeMutex`, and
   `act_os_port/native_recursive_mutex.hpp`, which defines `act::os::NativeRecursiveMutex`, each with
   a `constexpr` default constructor
+- gives `act_os_port/native_assert.hpp`, which defines the macro `ACT_OS_ASSERT(condition)`
 - defines the methods of `act::os::Mutex` and `act::os::RecursiveMutex`
 - exposes to its users the `include/` directory of `act_os` and the one that holds `act_os_port/`
 

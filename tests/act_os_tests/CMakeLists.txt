@@ -12,6 +12,8 @@ endif()
 
 act_add_unit_test(act_os_tests
     SOURCES
+    test_assert.cpp
+    test_assert_linux.cpp
     test_mutex.cpp
     test_mutex_linux.cpp
     test_recursive_mutex.cpp
@@ -32,6 +34,7 @@ act_add_unit_test(act_os_freertos_tests
     early_mutexes.cpp
     freertos/main.cpp
     freertos/mutex_trace.cpp
+    test_assert.cpp
     test_mutex.cpp
     test_mutex_freertos.cpp
     test_recursive_mutex.cpp
@@ -59,6 +62,7 @@ function(act_os_add_mistake_test mistake source)
         TIMEOUT 10
     )
 endfunction()
+act_os_add_mistake_test(assert_fails freertos/mistakes.cpp)
 foreach(mistake IN ITEMS double_lock double_unlock unlock_never_locked)
     act_os_add_mistake_test(${mistake} freertos/mutex.cpp)
 endforeach()
