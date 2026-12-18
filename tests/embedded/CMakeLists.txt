@@ -6,7 +6,7 @@
 # Images for a Cortex-M4
 # =============================================================================
 # Each image links libraries as a firmware does, with the FreeRTOS kernel. It has no startup file
-# and is never run: CTest only checks what the linker kept in it.
+# and is never run: CTest only checks what the linker kept in it, and its size.
 #
 #   cmake --preset cortex-m4 && cmake --build --preset cortex-m4 && ctest --preset cortex-m4
 # =============================================================================
@@ -48,4 +48,34 @@ act_add_embedded_image(embedded_base
     LIBS
     act_os
     freertos_kernel
+)
+
+act_add_embedded_image(logger_image
+    SOURCES
+    logger_image.cpp
+    LIBS
+    act_logger
+    act_os
+    freertos_kernel
+)
+
+# What act_logger adds to a firmware that has the kernel and a mutex
+find_program(ACT_SIZE arm-none-eabi-size REQUIRED)
+add_test(NAME logger_image_is_small
+    COMMAND ${CMAKE_COMMAND}
+        -D IMAGE=$<TARGET_FILE:logger_image>
+        -D BASE=$<TARGET_FILE:embedded_base>
+        -D SIZE=${ACT_SIZE}
+        -D LIMIT=8192
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/check_size.cmake
+)
+
+# The debug lines, below the ACT_LOG_MIN_LEVEL of the preset
+add_test(NAME logger_image_has_no_dropped_line
+    COMMAND ${CMAKE_COMMAND}
+        -D IMAGE=$<TARGET_FILE:logger_image>
+        -D OBJCOPY=${CMAKE_OBJCOPY}
+        -D KEPT=KEPT
+        -D DROPPED=DROPPED
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/check_dropped.cmake
 )

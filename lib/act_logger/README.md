@@ -11,7 +11,8 @@ act_foundation (`AbsLogger`, `LogsLevel`, `LoggerStream`).
 ## Dependencies
 
 - act_foundation
-- act_text
+- act_os
+- act_text, except on a microcontroller
 - [ETL](https://www.etlcpp.com/) 20.49, only when `ACT_TEXT` is `fixed`
 
 ## Features
@@ -21,6 +22,221 @@ act_foundation (`AbsLogger`, `LogsLevel`, `LoggerStream`).
 - **Printers:** Abstract external logger interface, standard console logger
 - **Services:** Abstract logger manager, logger manager implementation
 - **Text:** The text of a message, built with or without heap
+- **Loggers:** `Logger`, `LogManager`, `LogLevelRule`, with the outputs and layouts of the project
+- **Console:** `ConsoleLogOutput`, in the target `act_logger_console`
+
+## Loggers
+
+`Logger` works on Linux and on a microcontroller. It allocates nothing when `ACT_TEXT` is `fixed`.
+
+```cpp
+#include "act_logger/console_log_output.hpp"
+#include "act_logger/default_log_layout.hpp"
+#include "act_logger/log_manager.hpp"
+#include "act_logger/logger.hpp"
+
+int main()
+{
+    const act::logger::DefaultLogLayout layout;
+    act::logger::ConsoleLogOutput console(layout);
+    act::logger::LogManager manager;
+    manager.addOutput(console);
+
+    const act::logger::Logger app("app", manager);
+    const act::logger::Logger motor("motor", app);
+
+    app.info("started");                // [INFO] [app] started
+    motor.error("stalled at {} mm", 3); // [ERROR] [app/motor] stalled at 3 mm
+}
+```
+
+The console is a target of its own:
+
+```cmake
+target_link_libraries(my_program PRIVATE act_logger act_logger_console)
+```
+
+Each object is declared before those that use it, and outlives them. Destroying a logger before its
+children is an `assert()`.
+
+A name holds 32 characters and a path 96: what does not fit is cut.
+
+### Writing a line
+
+Three ways, for each of the levels `trace`, `debug`, `info`, `warning`, `error` and `fatal`. The last
+one does not stop the program.
+
+```cpp
+logger.info(text);                      // A text, where a brace is an ordinary character
+logger.info("v {} {}", speed, unit);    // A format, checked when it is compiled
+logger.infoStream() << "v " << speed;   // A stream, written at the end of the statement
+
+auto stream = logger.infoStream();      // Or at the end of the scope of a variable
+stream << "v ";
+stream << speed;
+```
+
+`log(level, ...)` and `logStream(level)` do the same with a level known at run time.
+
+- When the level is off, the arguments are evaluated, but not formatted.
+- A stream checks its level once, when it is created. An empty one writes nothing.
+- Arguments without a `{}` are dropped without an error, as `std::format` does.
+- Cast an `enum class` to an integer to log it.
+- A line never throws. If the `operator<<` of a value does, the line keeps what came before.
+- With `std`, `getStream()` gives the `std::ostringstream` of a stream.
+
+### Minimum level of the build
+
+The CMake option `ACT_LOG_MIN_LEVEL` is `TRACE` (default), `DEBG`, `INFO`, `WARNING`, `ERR`, `FATAL`
+or `NONE`. Below it, nothing is logged. The calls named after a level leave neither code nor text in
+a binary built with `-Os` or `-O2`, and are still checked by the compiler.
+
+- It is the same for the whole program: set it with CMake, not in a source file.
+- `log(level, ...)` and `logStream(level)` follow it when the program runs: their code stays.
+- Below it, `debugStream()` returns another class than `LoggerStream`: keep a stream with `auto`.
+
+### Levels
+
+A root starts at `INFO`. A child follows its parent until it has its own level, from one of these:
+
+- `Logger::setLevel()`
+- `LogManager::setLevel("app/motor", level)`, which returns `false` when no logger has this path
+- A `LogLevelRule`, given to `LogManager::addRule()`. It also applies to the loggers created later,
+  and to the paths that start with its own: `app/gpio` applies to `app/gpio/led`. The rule with the
+  longest path wins.
+
+A rule added later replaces the level a logger had, except when a longer rule applies to it, or when
+the rule already applies to its parent. `setLevel()` always replaces it.
+
+A path above 96 characters matches nothing: `setLevel()` returns `false`, and the rule is ignored.
+
+### Outputs and layouts
+
+An output derives from `AbsLogOutput` and sends whole lines, one at a time. It has a layout and a
+minimum level. A layout derives from `AbsLogLayout` and writes the line: it adds the time, if any.
+
+`ConsoleLogOutput` writes to stdout, and to stderr from `ERR`, or from another level given to its
+constructor. It flushes each line. It is a CMake target of its own, `act_logger_console`, which links
+`act_logger` and does not exist on a microcontroller.
+
+- **They must not log**, nor call code that logs: the thread would block.
+- With `std`, what they throw is dropped, and the line with it. With `fixed`, they must not throw.
+- With `fixed`, a layout can add 48 characters to the path and the message.
+
+### On a microcontroller
+
+A program for FreeRTOS on a Cortex-M4, with an output of its own. `main.cpp`:
+
+```cpp
+#include "act_foundation/logger/logs_level.hpp"
+#include "act_logger/abs_log_layout.hpp"
+#include "act_logger/abs_log_output.hpp"
+#include "act_logger/default_log_layout.hpp"
+#include "act_logger/log_manager.hpp"
+#include "act_logger/logger.hpp"
+
+#include "FreeRTOS.h"
+#include "task.h"
+
+#include <string_view>
+
+namespace
+{
+
+// Put the data register of your UART here, and wait in write() until it is free
+volatile char uartData = 0;
+
+class UartOutput final : public act::logger::AbsLogOutput
+{
+  public:
+    explicit UartOutput(const act::logger::AbsLogLayout &layout) : AbsLogOutput(layout) {}
+
+    void write(act::foundation::LogsLevel::Enum /*level*/, std::string_view line) override
+    {
+        for (const char character : line)
+        {
+            uartData = character;
+        }
+        uartData = '\n';
+    }
+};
+
+const act::logger::DefaultLogLayout layout;
+UartOutput uart(layout);
+act::logger::LogManager manager;
+const act::logger::Logger app("app", manager);
+const act::logger::Logger motor("motor", app);
+
+constexpr unsigned StackSize = 512; // In words: 2048 bytes
+StackType_t stack[StackSize];
+StaticTask_t task;
+
+void Run(void * /*parameters*/)
+{
+    app.info("started");
+    for (int position = 0;; position++)
+    {
+        motor.info("at {} mm", position);
+        vTaskDelay(1000);
+    }
+}
+
+} // namespace
+
+int main()
+{
+    manager.addOutput(uart);
+    xTaskCreateStatic(Run, "motor", StackSize, nullptr, 1, stack, &task);
+    vTaskStartScheduler();
+}
+```
+
+`CMakeLists.txt`, where `path/to` is a folder of the project:
+
+```cmake
+cmake_minimum_required(VERSION 3.23)
+project(firmware LANGUAGES C CXX)
+
+add_subdirectory(path/to/etl)
+
+# The kernel, with the folder of your FreeRTOSConfig.h. This one is an example
+set(FREERTOS_PORT GCC_ARM_CM4F)
+add_library(freertos_config INTERFACE)
+target_include_directories(freertos_config INTERFACE
+    path/to/act_cpp_packages/tests/embedded/config)
+add_subdirectory(path/to/FreeRTOS-Kernel)
+
+set(ACT_OS_PORT act_os_freertos)
+add_subdirectory(path/to/act_cpp_packages/lib/act_foundation)
+add_subdirectory(path/to/act_cpp_packages/lib/act_os)
+add_subdirectory(path/to/act_cpp_packages/lib/act_logger)
+
+add_executable(firmware main.cpp)
+target_link_libraries(firmware PRIVATE act_logger freertos_kernel)
+target_link_options(firmware PRIVATE
+    -Wl,--gc-sections
+    # Enough to link. To run, give the startup file and the linker script of your board instead
+    --specs=nosys.specs -nostartfiles -Wl,--entry=main)
+```
+
+```bash
+cmake -B build -DCMAKE_BUILD_TYPE=MinSizeRel \
+    --toolchain path/to/act_cpp_packages/cmake/toolchains/cortex-m4.cmake
+cmake --build build
+```
+
+- **Never log from an interrupt:** it cannot take the mutex.
+- **Stack:** with GCC 14 and `-Os`, a line takes up to 970 bytes of the stack of its task, plus what
+  the output calls. The task above takes 1170 in all, and 208 more when the kernel switches to
+  another one: it has 2048, as the one of [`tests/embedded/`](../../tests/embedded/). Without
+  optimisation, a line takes about 1500.
+- **Start:** the startup file must run the constructors of the globals, as that of most boards does.
+- **Kernel:** what `FreeRTOSConfig.h` must hold is in the
+  [README of act_os](../act_os/README.md#freertos).
+- **`assert()`:** the one of newlib links `printf` and the heap. Define `NDEBUG`, as `MinSizeRel`
+  does, or give your own `__assert_func()`.
+- **Contents:** without an OS, the library holds neither the console nor the older helpers, printers
+  and services, and `ACT_TEXT` is `fixed`.
 
 ## Building a text
 
@@ -28,15 +244,29 @@ The CMake option `ACT_TEXT` chooses, for the whole build, how `act_logger/text.h
 text of a message. It takes a keyword and not a target, as the engines belong to this library:
 
 | `ACT_TEXT`        | Built with                             | Length                        |
-| ----------------- | ------------------------------------- | ----------------------------- |
-| `std`, by default | `std::format` and `std::ostringstream` | Any                           |
+| ----------------- | -------------------------------------- | ----------------------------- |
+| `std`             | `std::format` and `std::ostringstream` | Any                           |
 | `fixed`           | ETL, without heap, exception or RTTI   | `ACT_LOG_MESSAGE_LENGTH`, 160 |
 
+The default is `std`, and `fixed` without an OS, where `std` does not build. A project for a
+microcontroller that sets `std` gets an error when CMake configures it.
+
 With `fixed`, a longer message is cut and ends with `...`. The project provides ETL as the CMake
-package `etl`.
+package `etl`, or adds its sources with `add_subdirectory()` before `act_logger`, which then uses the
+target `etl::etl` it finds.
 
 Both write texts, integers, `char`, `bool` and floats. Only `std` writes the types that have an
 `operator<<(std::ostream &)`, and takes the manipulators such as `std::hex`.
+
+### Size with `fixed`
+
+On a Cortex-M4, with GCC 14 and `-Os`, beyond a firmware that has the kernel and a mutex:
+
+| Use                  | Flash       |
+| -------------------- | ----------- |
+| Texts and streams    | 3.7 KB      |
+| Formats too          | 7.5 KB      |
+| A float, in a format | 3.7 KB more |
 
 ### Formats with `fixed`
 

@@ -35,7 +35,7 @@ template <typename T>
 concept Loggable = TextLike<T> || LoggableInteger<T> || std::floating_point<T> ||
                    std::same_as<T, bool> || std::same_as<T, char>;
 
-/** @brief Get a value as ETL formats it: a text as an etl::string_view, any other as it is */
+/** @brief Get a value as ETL formats it: a text as a view, a volatile as a copy, else as it is */
 template <typename T>
 [[nodiscard]] constexpr decltype(auto) toFormatArg(const T &value)
 {
@@ -43,6 +43,10 @@ template <typename T>
     {
         const std::string_view text = toTextView(value);
         return etl::string_view{text.data(), text.size()};
+    }
+    else if constexpr (std::is_volatile_v<T>)
+    {
+        return static_cast<std::remove_volatile_t<T>>(value);
     }
     else
     {
@@ -88,7 +92,12 @@ class BasicText
     template <Loggable T>
     void append(const T &value) noexcept
     {
-        if constexpr (TextLike<T>)
+        if constexpr (std::is_volatile_v<T>)
+        {
+            // Else a volatile bool or char would be written as a number
+            append(static_cast<std::remove_volatile_t<T>>(value));
+        }
+        else if constexpr (TextLike<T>)
         {
             m_writer.appendText(toTextView(value));
         }
