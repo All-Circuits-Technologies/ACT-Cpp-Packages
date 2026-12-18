@@ -38,3 +38,31 @@ jobs:
 
       - name: Test
         run: ctest --preset dev
+
+  cortex-m4:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Install the build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates \
+            cmake \
+            git \
+            ninja-build \
+            gcc-arm-none-eabi \
+            libnewlib-arm-none-eabi \
+            libstdc++-arm-none-eabi-newlib
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Configure
+        run: cmake --preset cortex-m4
+
+      - name: Build
+        run: cmake --build --preset cortex-m4
+
+      - name: Test
+        run: ctest --preset cortex-m4

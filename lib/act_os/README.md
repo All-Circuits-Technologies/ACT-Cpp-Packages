@@ -1,0 +1,128 @@
+<!-- SPDX-FileCopyrightText: 2026 Dorian Benech <dorian.benech@allcircuits.com> -->
+
+<!-- SPDX-License-Identifier: LicenseRef-ALLCircuits-ACT-1.1 -->
+
+# act_os
+
+Services of the operating system, with the same interface on every OS.
+
+## Description
+
+Each class is declared and documented once. A port, chosen by the project, gives the native type of
+its OS and the body of the methods: a method that is missing or different in a port does not build.
+
+## Contents
+
+- **Mutex:** Mutual exclusion between threads, for `std::lock_guard`
+
+## Dependencies
+
+None, except for the FreeRTOS port, which needs the kernel of the project.
+
+## Usage
+
+Link `act_os`, never a port:
+
+```cmake
+target_link_libraries(your_target PRIVATE act_os)
+```
+
+```cpp
+#include "act_os/mutex.hpp"
+
+#include <mutex>
+
+const std::lock_guard lock(m_mutex); // m_mutex is an act::os::Mutex
+```
+
+A mutex is neither copied nor moved. It can be a global, even one used before `main`.
+
+`std::lock_guard` exists with every toolchain. `std::scoped_lock` does not: since GCC 14, libstdc++
+leaves it out when the toolchain has no threads, like `arm-none-eabi`.
+
+`std::unique_lock` also works, but avoid it on a microcontroller. It refers to `std::system_error`,
+which can add about 7 KB and the heap functions to the image, or fail to link with an undefined
+`__dso_handle` in a project that does not use the start files of the compiler. Use
+`std::lock_guard`, and `try_lock()` with `unlock()` to take the mutex without waiting.
+
+## Choosing the port
+
+`ACT_OS_PORT` is the name of the CMake target of the port. It is chosen once for the whole build,
+when CMake configures it, for example in a preset: the classes hold the native type of the port,
+so each library that uses `act_os` is compiled for it. It names a target rather than a keyword so
+that a project can give its own port, see [Adding a port](#adding-a-port).
+
+| Port              | OS                  |
+| ----------------- | ------------------- |
+| `act_os_std`      | Linux (the default) |
+| `act_os_freertos` | FreeRTOS            |
+
+To use another one, set it before adding the library:
+
+```cmake
+set(ACT_OS_PORT my_os_port)
+add_subdirectory(path/to/act_cpp_packages/lib/act_os)
+```
+
+The target itself may be declared later. The configuration fails if it does not exist.
+
+`act_os_std` is only declared, and installed, when `ACT_OS_PORT` names it or with the unit tests of
+this repository. It never is when `CMAKE_SYSTEM_NAME` is `Generic`, the value for a microcontroller:
+such a project must set `ACT_OS_PORT`.
+
+### FreeRTOS
+
+`act_os_freertos` is only declared when the target `freertos_kernel`, the name the official kernel
+gives itself, exists before this library is added:
+
+```cmake
+add_subdirectory(path/to/FreeRTOS-Kernel)
+set(ACT_OS_PORT act_os_freertos)
+add_subdirectory(path/to/act_cpp_packages/lib/act_os)
+```
+
+`FreeRTOSConfig.h` must set these to 1:
+
+- `configSUPPORT_STATIC_ALLOCATION`
+- `configUSE_MUTEXES`
+- `INCLUDE_xTaskGetSchedulerState`
+- `INCLUDE_xSemaphoreGetMutexHolder`
+
+What it guarantees:
+
+- Nothing is allocated: the memory of the kernel mutex is in the object, and it is created at the
+  first use.
+- Before the scheduler starts, `lock()` and `unlock()` do nothing and `try_lock()` returns true.
+- A task that holds a mutex is raised to the priority of the highest one that waits for it.
+
+`act_os_freertos` is not installed by `cmake --install`.
+
+## Adding a port
+
+A port can live in the repository of the project. It is a library target that:
+
+- gives `act_os_port/native_mutex.hpp`, which defines the type `act::os::NativeMutex`, with a
+  `constexpr` default constructor
+- defines the methods of `act::os::Mutex`
+- exposes to its users the `include/` directory of `act_os` and the one that holds `act_os_port/`
+
+[`std/`](std/) and [`freertos/`](freertos/) are examples.
+
+## Mistakes of the caller
+
+| Mistake                                                               | `act_os_std`                 | `act_os_freertos`           |
+| --------------------------------------------------------------------- | ---------------------------- | --------------------------- |
+| Taking a mutex twice in the same thread                               | `assert()`                   | `configASSERT`              |
+| Giving it back without holding it                                     | `assert()`                   | `configASSERT`              |
+| Taking it before the scheduler starts, giving it back after           | -                            | `configASSERT`              |
+| Calling `lock()` while the scheduler is suspended, even if it is free | -                            | `configASSERT`              |
+| Taking it in an interrupt                                             | -                            | `configASSERT` on Cortex-M4 |
+| Destroying it while a thread holds it                                 | Not detected                 | Not detected                |
+
+For `std::mutex`, the first two are undefined behaviour: the Linux port remembers the thread that
+holds the mutex to turn them into an `assert()`. A build with `NDEBUG` detects none of them, nor a
+FreeRTOS project that does not define `configASSERT`.
+
+## License
+
+LicenseRef-ALLCircuits-ACT-1.1

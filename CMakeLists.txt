@@ -11,6 +11,7 @@
 #   - db_core    : Core database management classes
 #   - foundation : Base classes and design patterns (no dependencies)
 #   - num        : Numeric utilities for float, double and integer values (no dependencies)
+#   - os         : Services of the operating system, with a port per OS (no dependencies)
 #   - logger     : Logging infrastructure and services
 #   - threading  : Threading utilities and synchronization
 #   - text       : String and text processing utilities
@@ -42,25 +43,42 @@ option(BUILD_DEMOS "Build demo applications" OFF)
 option(BUILD_TESTS "Build tests" OFF)
 
 # -----------------------------------------------------------------------------
+# Dependencies of the tests
+# -----------------------------------------------------------------------------
+# act_os declares its FreeRTOS port when the target of the kernel exists, so before the libraries.
+# A project that includes this one brings its own kernel.
+
+if(BUILD_TESTS AND PROJECT_IS_TOP_LEVEL)
+    find_package(FreeRTOS-Kernel QUIET)
+endif()
+
+# -----------------------------------------------------------------------------
 # Library Modules
 #-----------------------------------------------------------------------------
 # Modules are listed alphabetically for simplicity.
 # -----------------------------------------------------------------------------
 
-add_subdirectory(lib/act_archive)
-add_subdirectory(lib/act_db_core)
-add_subdirectory(lib/act_files)
-add_subdirectory(lib/act_foundation)
-add_subdirectory(lib/act_linux_io)
-add_subdirectory(lib/act_logger)
-add_subdirectory(lib/act_num)
-add_subdirectory(lib/act_property_core)
-add_subdirectory(lib/act_property_sqlite)
-add_subdirectory(lib/act_db_sqlite)
-add_subdirectory(lib/act_system)
-add_subdirectory(lib/act_text)
-add_subdirectory(lib/act_threading)
-add_subdirectory(lib/act_time)
+if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
+    # The libraries that work without an OS, or have a port for FreeRTOS
+    add_subdirectory(lib/act_foundation)
+    add_subdirectory(lib/act_os)
+else()
+    add_subdirectory(lib/act_archive)
+    add_subdirectory(lib/act_db_core)
+    add_subdirectory(lib/act_files)
+    add_subdirectory(lib/act_foundation)
+    add_subdirectory(lib/act_linux_io)
+    add_subdirectory(lib/act_logger)
+    add_subdirectory(lib/act_num)
+    add_subdirectory(lib/act_os)
+    add_subdirectory(lib/act_property_core)
+    add_subdirectory(lib/act_property_sqlite)
+    add_subdirectory(lib/act_db_sqlite)
+    add_subdirectory(lib/act_system)
+    add_subdirectory(lib/act_text)
+    add_subdirectory(lib/act_threading)
+    add_subdirectory(lib/act_time)
+endif()
 
 # -----------------------------------------------------------------------------
 # Demo Applications (TODO)
@@ -82,8 +100,16 @@ endif()
 #   <module>_tests/
 #     CMakeLists.txt
 #     test_*.cpp
+#   embedded/
+#     CMakeLists.txt
+#     <image>.cpp
 
 if(BUILD_TESTS)
     enable_testing()
-    add_subdirectory(tests)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Generic")
+        add_subdirectory(tests)
+    elseif(PROJECT_IS_TOP_LEVEL)
+        # The images need the kernel and the configuration of this project
+        add_subdirectory(tests/embedded)
+    endif()
 endif()

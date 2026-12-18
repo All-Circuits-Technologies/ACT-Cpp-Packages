@@ -17,6 +17,7 @@ applications developed by All-Circuits Technologies.
   - [Build All Libraries](#build-all-libraries)
   - [Build Options](#build-options)
   - [Run the Tests](#run-the-tests)
+  - [Build for a Cortex-M4](#build-for-a-cortex-m4)
   - [Use Individual Libraries](#use-individual-libraries)
 - [Development](#development)
   - [Development Container](#development-container)
@@ -43,6 +44,7 @@ general-purpose applications developed by All-Circuits Technologies.
 | [`act_linux_io`](lib/act_linux_io/README.md)               | Linux-specific I/O for GPIO control and LED management.                                      |
 | [`act_logger`](lib/act_logger/README.md)                   | Logging infrastructure with flexible output backends.                                        |
 | [`act_num`](lib/act_num/README.md)                         | Numeric utilities for float, double and integer values.                                      |
+| [`act_os`](lib/act_os/README.md)                           | Services of the operating system, such as the mutex, with a port per OS.                     |
 | [`act_property_core`](lib/act_property_core/README.md)     | Engine-agnostic persistent configuration: typed properties, codecs, store interface.         |
 | [`act_property_sqlite`](lib/act_property_sqlite/README.md) | Property store backed by a key/value table of a SQLite database.                             |
 | [`act_system`](lib/act_system/README.md)                   | System-level utilities for multi-process synchronization, reboots, and command execution.    |
@@ -55,7 +57,7 @@ general-purpose applications developed by All-Circuits Technologies.
 - **C++ Standard:** C++20 or later
 - **CMake:** Version 3.23 or later (3.25 or later to use the presets)
 - **Compiler:** GCC 13+ or Clang 18+
-- **OS:** Linux (some libraries are Linux-specific)
+- **OS:** Linux (some libraries are Linux-specific), and FreeRTOS for `act_os`
 
 ### Dependencies
 
@@ -85,6 +87,8 @@ make
 
 - `BUILD_DEMOS`: Build demo applications (default: OFF)
 - `BUILD_TESTS`: Build the unit tests (default: OFF)
+- `ACT_OS_PORT`: CMake target of the port of `act_os` to use (default: `act_os_std`, for
+  Linux), see [its README](lib/act_os/README.md#choosing-the-port)
 
 Example:
 
@@ -99,7 +103,8 @@ The unit tests use [GoogleTest](https://github.com/google/googletest) and are re
 CTest. Each library has its own test executable, built from `tests/<module>_tests/test_*.cpp`.
 
 The `dev` preset of [`CMakePresets.json`](CMakePresets.json) builds the libraries and the tests in
-`build/dev/`. It fetches a pinned GoogleTest release through the dependency provider of
+`build/dev/`. It fetches pinned releases of GoogleTest and of the FreeRTOS kernel through the
+dependency provider of
 [`cmake/dependencies/fetch_provider.cmake`](cmake/dependencies/fetch_provider.cmake), so only the
 dependencies of the libraries themselves need to be installed (see the package dependencies of
 [`.devcontainer/image/Dockerfile`](.devcontainer/image/Dockerfile)):
@@ -111,9 +116,30 @@ ctest --preset dev
 ```
 
 A build configured without the presets (`cmake -DBUILD_TESTS=ON ..`) looks for GoogleTest on the
-system instead.
+system instead, and skips the tests that need the FreeRTOS kernel if it does not find it.
 
 The CI runs the same three commands on every push.
+
+### Build for a Cortex-M4
+
+The `cortex-m4` preset builds the libraries that support a microcontroller, `act_foundation` and
+`act_os` with its FreeRTOS port, in `build/cortex-m4/`:
+
+```bash
+cmake --preset cortex-m4
+cmake --build --preset cortex-m4
+ctest --preset cortex-m4
+```
+
+It fetches the FreeRTOS kernel, and needs the `arm-none-eabi` GCC on the `PATH`, with newlib and
+libstdc++. The dev container does not have them, for their size. On Debian:
+
+```bash
+sudo apt-get install gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+```
+
+The tests run on the PC: they check that the images of [`tests/embedded/`](tests/embedded/), linked
+as a firmware is, hold no function of the heap. The CI runs these commands on every push too.
 
 ### Use Individual Libraries
 
