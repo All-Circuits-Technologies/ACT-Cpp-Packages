@@ -67,3 +67,33 @@ act_add_embedded_image(stream_image
     act_stream
     freertos_kernel
 )
+
+act_add_embedded_image(timer_image
+    SOURCES
+    timer_image.cpp
+    LIBS
+    act_os
+    act_timer
+    freertos_kernel
+)
+
+# The same with the assertions of the C library kept, as a build without NDEBUG has them. Under
+# FreeRTOS the checks of act_timer are configASSERT, which NDEBUG leaves, so this image is the one
+# above as long as act_timer calls no assert(): it fails if one comes back, since assert() pulls the
+# heap
+get_target_property(act_timer_sources act_timer SOURCES)
+list(TRANSFORM act_timer_sources PREPEND ${PROJECT_SOURCE_DIR}/lib/act_timer/)
+add_library(act_timer_with_assert STATIC ${act_timer_sources})
+target_include_directories(act_timer_with_assert PUBLIC ${PROJECT_SOURCE_DIR}/lib/act_timer/include)
+target_link_libraries(act_timer_with_assert PUBLIC act_foundation act_os)
+target_compile_options(act_timer_with_assert PRIVATE -UNDEBUG)
+
+act_add_embedded_image(timer_image_with_assert
+    SOURCES
+    timer_image.cpp
+    LIBS
+    act_os
+    act_timer_with_assert
+    freertos_kernel
+)
+target_compile_options(timer_image_with_assert PRIVATE -UNDEBUG)

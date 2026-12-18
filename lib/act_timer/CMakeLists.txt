@@ -15,6 +15,7 @@ add_library(act_timer STATIC
     src/abs_timer_manager.cpp
     src/manual_timer_manager.cpp
     src/timer.cpp
+    src/timer_manager.cpp
 )
 
 target_include_directories(act_timer
