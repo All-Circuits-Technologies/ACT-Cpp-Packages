@@ -15,6 +15,7 @@ act_add_unit_test(act_os_tests
     test_assert.cpp
     test_assert_linux.cpp
     test_critical_section.cpp
+    test_critical_section_linux.cpp
     test_mutex.cpp
     test_mutex_linux.cpp
     test_notification.cpp

@@ -207,17 +207,21 @@ A port can live in the repository of the project. It is a library target that:
 | Calling `lock()` while the scheduler is suspended, even if it is free | -                            | `configASSERT`              |
 | Taking it in an interrupt                                             | -                            | `configASSERT` on Cortex-M4 |
 | Destroying it while a thread holds it                                 | Not detected                 | Not detected                |
-| Taking a `CriticalSection` twice                                      | Not detected, usually blocks | `configASSERT`              |
-| Giving it back without holding it                                     | Not detected                 | `configASSERT`              |
+| Taking a `CriticalSection` twice                                      | `assert()`                   | `configASSERT`              |
+| Giving it back without holding it                                     | `assert()`                   | `configASSERT`              |
+| Two threads that take two of them in opposite orders                  | Not detected, can block      | -                           |
 | Taking it in an interrupt too urgent to call the kernel               | -                            | `configASSERT` on Cortex-M4 |
 | Two threads that wait on a `Notification`                             | Not detected                 | `configASSERT`              |
 | Waiting on it in an interrupt, or before the scheduler starts         | -                            | `configASSERT`              |
 | Waiting or notifying while a `CriticalSection` is held                | Not detected                 | Not detected                |
 | Destroying a `Notification` while a thread waits on it                | Not detected                 | Not detected                |
 
-For `std::mutex` and `std::recursive_mutex`, the first two are undefined behaviour: the Linux port
-remembers the thread that holds the mutex to turn them into an `assert()`. A build with `NDEBUG`
-detects none of them, nor a FreeRTOS project that does not define `configASSERT`.
+Taking a `std::mutex` twice in the same thread, or giving it back without holding it, is undefined
+behaviour, as for `std::recursive_mutex`: the Linux port remembers the thread that holds a mutex or
+a critical section to turn these mistakes into an `assert()`. Under FreeRTOS, two critical sections
+taken one inside the other cannot block: the interrupts stay masked until the outer one is given
+back. A build with `NDEBUG` detects none of these mistakes, nor a FreeRTOS project that does not
+define `configASSERT`.
 
 ## License
 
