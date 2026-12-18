@@ -31,8 +31,10 @@
 #define configTASK_NOTIFICATION_ARRAY_ENTRIES 2
 #define INCLUDE_xTaskGetSchedulerState 1
 #define INCLUDE_xSemaphoreGetMutexHolder 1
-#define INCLUDE_vTaskDelay 1
+#define INCLUDE_xTaskGetCurrentTaskHandle 1
+#define INCLUDE_vTaskDelete 1
 #define INCLUDE_vTaskSuspend 1
+#define INCLUDE_vTaskDelay 1
 
 /* Not assert(), which brings the stdio of newlib and its heap */
 #define configASSERT(condition)                                                                    \

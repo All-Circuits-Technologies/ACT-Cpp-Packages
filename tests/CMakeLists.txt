@@ -46,6 +46,39 @@ function(act_add_unit_test test_name)
 endfunction()
 
 # -----------------------------------------------------------------------------
+# Helper: check that a source builds, but not with the mistakes that its macros make, and that the
+# compiler then prints what to do.
+#
+#   act_add_refusal_tests(<name> SOURCE <src> LIBS <lib>... MISTAKES <macro> <text>...)
+#
+# Each mistake is a target that only its test builds, named `<name>_<macro>`.
+# -----------------------------------------------------------------------------
+function(act_add_refusal_tests test_name)
+    cmake_parse_arguments(ARG "" "SOURCE" "LIBS;MISTAKES" ${ARGN})
+
+    add_library(${test_name}_none OBJECT ${ARG_SOURCE})
+    target_link_libraries(${test_name}_none PRIVATE ${ARG_LIBS})
+
+    while(ARG_MISTAKES)
+        list(POP_FRONT ARG_MISTAKES macro text)
+        set(target ${test_name}_${macro})
+        add_library(${target} OBJECT EXCLUDE_FROM_ALL ${ARG_SOURCE})
+        target_compile_definitions(${target} PRIVATE ${macro})
+        target_link_libraries(${target} PRIVATE ${ARG_LIBS})
+
+        add_test(NAME ${target}
+            COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --config $<CONFIG> --target ${target}
+        )
+        string(REPLACE "." "\\." text_regex "${text}")
+        set_tests_properties(${target} PROPERTIES
+            PASS_REGULAR_EXPRESSION "${text_regex}"
+            # Two builds in the same directory would disturb each other
+            RESOURCE_LOCK act_build_directory
+        )
+    endwhile()
+endfunction()
+
+# -----------------------------------------------------------------------------
 # Tests
 # -----------------------------------------------------------------------------
 # Modules are listed alphabetically for simplicity.

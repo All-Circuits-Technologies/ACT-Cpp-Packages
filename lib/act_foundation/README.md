@@ -19,6 +19,8 @@ the foundation layer.
 - **Logger interface:** AbsLogger, the interface every module logs through, with its levels
   (LogsLevel) and its stream syntax (LoggerStream); the implementations are provided elsewhere
 - **Patterns:** Singleton pattern, Finally (RAII guard)
+- **PointerCallback:** A callback that holds one pointer at most, such as a lambda that captures
+  `this`, without allocation
 
 ## Dependencies
 
@@ -33,6 +35,7 @@ None - this is a foundational module.
 #include "act_foundation/services/abs_service.hpp"
 #include "act_foundation/services/abs_with_life_cycle.hpp"
 #include "act_foundation/not_copiable_not_movable.hpp"
+#include "act_foundation/pointer_callback.hpp"
 ```
 
 ## License

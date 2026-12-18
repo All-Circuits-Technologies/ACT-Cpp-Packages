@@ -20,6 +20,8 @@ act_add_unit_test(act_os_tests
     test_mutex_linux.cpp
     test_notification.cpp
     test_recursive_mutex.cpp
+    test_thread.cpp
+    test_thread_linux.cpp
     LIBS
     ${linux_port}
 )
@@ -47,6 +49,8 @@ act_add_unit_test(act_os_freertos_tests
     test_notification_freertos.cpp
     test_recursive_mutex.cpp
     test_recursive_mutex_freertos.cpp
+    test_thread.cpp
+    test_thread_freertos.cpp
     LIBS
     act_os_freertos
 )
@@ -61,13 +65,13 @@ add_executable(act_os_freertos_mistakes
 target_include_directories(act_os_freertos_mistakes PRIVATE freertos)
 target_link_libraries(act_os_freertos_mistakes PRIVATE act_os_freertos)
 
-# The assertion must be the one of the given source of the port. Without it, some mistakes wait for
-# ever
+# The assertion must be the one of the given source of the port, and hold the text given last, if any.
+# Without it, some mistakes wait for ever
 function(act_os_add_mistake_test mistake source)
     string(REPLACE "." "\\." source_regex "${source}")
     add_test(NAME act_os_freertos_${mistake} COMMAND act_os_freertos_mistakes ${mistake})
     set_tests_properties(act_os_freertos_${mistake} PROPERTIES
-        PASS_REGULAR_EXPRESSION "${source_regex}:[0-9]+: Assertion"
+        PASS_REGULAR_EXPRESSION "${source_regex}:[0-9]+: Assertion.*${ARGN}"
         TIMEOUT 10
     )
 endfunction()
@@ -96,3 +100,24 @@ foreach(mistake IN ITEMS
 )
     act_os_add_mistake_test(${mistake} freertos/notification.cpp)
 endforeach()
+act_os_add_mistake_test(thread_join_before_the_scheduler freertos/notification.cpp)
+act_os_add_mistake_test(thread_join_by_two_tasks freertos/thread.cpp isTheOnlyJoin)
+act_os_add_mistake_test(thread_join_itself freertos/thread.cpp isCurrent)
+act_os_add_mistake_test(thread_join_never_started freertos/thread.cpp isStarted)
+act_os_add_mistake_test(thread_priority_of_idle freertos/thread.cpp tskIDLE_PRIORITY)
+act_os_add_mistake_test(thread_priority_too_high freertos/thread.cpp configMAX_PRIORITIES)
+act_os_add_mistake_test(thread_stack_too_small freertos/thread.cpp configMINIMAL_STACK_SIZE)
+act_os_add_mistake_test(thread_start_in_interrupt freertos/thread.cpp xPortIsInsideInterrupt)
+act_os_add_mistake_test(thread_start_twice freertos/thread.cpp isStarted)
+
+act_add_refusal_tests(act_os_freertos_refusal
+    SOURCE
+    freertos/refusals.cpp
+    LIBS
+    act_os_freertos
+    MISTAKES
+    WITHOUT_PRIORITY "ThreadConfig needs its .priority"
+    WITHOUT_STACK "ThreadConfig needs its .stack"
+    WITH_TWO_CORES "act_os runs on one core: set configNUMBER_OF_CORES to 1"
+    WITH_TWO_POINTERS "a thread callback holds one pointer at most"
+)

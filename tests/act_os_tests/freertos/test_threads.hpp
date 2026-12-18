@@ -4,11 +4,14 @@
 
 #pragma once
 
+#include "act_os/thread.hpp"
+
 #include "FreeRTOS.h"
 #include "task.h"
 
 #include <array>
 #include <atomic>
+#include <cstddef>
 #include <deque>
 #include <functional>
 #include <utility>
@@ -90,6 +93,21 @@ class TestThread
   private:
     TestTask m_task;
 };
+
+/** @brief The stack of TestConfig() for what starts before the scheduler, which no test takes */
+constexpr std::size_t EARLY_STACK = 2;
+
+/**
+ * @brief Get the config of a thread that runs at the priority of the tests
+ * @param stack Which of the stacks: two threads that run together do not have the same
+ */
+inline ThreadConfig TestConfig(std::size_t stack = 0)
+{
+    constexpr UBaseType_t priority = 2;
+    static std::array<ThreadStack<configMINIMAL_STACK_SIZE * sizeof(StackType_t)>, EARLY_STACK + 1>
+        STACKS;
+    return {.name = "test", .priority = priority, .stack = STACKS.at(stack)};
+}
 
 /** @brief Make the calling thread sleep. With 0, it only lets the others run */
 inline void SleepMs(int durationMs)

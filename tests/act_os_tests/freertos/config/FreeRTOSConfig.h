@@ -35,6 +35,9 @@
 #define configTASK_NOTIFICATION_ARRAY_ENTRIES 2
 #define INCLUDE_xTaskGetSchedulerState 1
 #define INCLUDE_xSemaphoreGetMutexHolder 1
+#define INCLUDE_xTaskGetCurrentTaskHandle 1
+#define INCLUDE_vTaskDelete 1
+#define INCLUDE_vTaskSuspend 1
 
 /*
  * The POSIX port does not tell if it runs in an interrupt. The tests define it, with a task that
@@ -49,8 +52,6 @@ extern "C"
 #define INCLUDE_eTaskGetState 1
 #define INCLUDE_uxTaskPriorityGet 1
 #define INCLUDE_vTaskDelay 1
-#define INCLUDE_vTaskDelete 1
-#define INCLUDE_vTaskSuspend 1
 
 /*
  * Not assert(), which a release build removes. A critical section of this port blocks the signals,

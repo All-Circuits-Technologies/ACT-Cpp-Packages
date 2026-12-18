@@ -12,6 +12,7 @@
 #include "act_os/mutex.hpp"
 #include "act_os/notification.hpp"
 #include "act_os/recursive_mutex.hpp"
+#include "act_os/thread.hpp"
 
 #include "fake_interrupt.hpp"
 #include "test_threads.hpp"
@@ -32,6 +33,9 @@ using act::os::CriticalSection;
 using act::os::Mutex;
 using act::os::Notification;
 using act::os::RecursiveMutex;
+using act::os::TestConfig;
+using act::os::Thread;
+using act::os::ThreadConfig;
 
 /** @brief A mistake, and the name that CTest gives to it */
 struct Mistake
@@ -121,6 +125,65 @@ constexpr std::array MISTAKES{
                     Notification notification;
                     act::os::RunAsInterrupt([&notification]() { notification.wait(); });
                 }},
+    Mistake{.name = "thread_start_twice",
+            .make =
+                []() {
+                    Thread thread;
+                    thread.start(TestConfig(), []() {});
+                    thread.start(TestConfig(), []() {});
+                }},
+    Mistake{.name = "thread_join_never_started",
+            .make =
+                []() {
+                    Thread thread;
+                    thread.join();
+                }},
+    Mistake{.name = "thread_join_by_two_tasks",
+            .make =
+                []() {
+                    Notification never;
+                    Thread thread;
+                    thread.start(TestConfig(), [&never]() { never.wait(); });
+                    act::os::RunInThreads(2, [&thread]() { thread.join(); });
+                }},
+    Mistake{.name = "thread_join_itself",
+            .make =
+                []() {
+                    Thread thread;
+                    thread.start(TestConfig(), [&thread]() { thread.join(); });
+                    thread.join();
+                }},
+    Mistake{.name = "thread_start_in_interrupt",
+            .make =
+                []() {
+                    Thread thread;
+                    act::os::RunAsInterrupt([&thread]() { thread.start(TestConfig(), []() {}); });
+                }},
+    Mistake{
+        .name = "thread_stack_too_small",
+        .make =
+            []() {
+                static act::os::ThreadStack<(configMINIMAL_STACK_SIZE - 1) * sizeof(StackType_t)>
+                    STACK;
+                Thread thread;
+                thread.start({.priority = 1, .stack = STACK}, []() {});
+            }},
+    Mistake{.name = "thread_priority_of_idle",
+            .make =
+                []() {
+                    ThreadConfig config = TestConfig();
+                    config.priority = tskIDLE_PRIORITY;
+                    Thread thread;
+                    thread.start(config, []() {});
+                }},
+    Mistake{.name = "thread_priority_too_high",
+            .make =
+                []() {
+                    ThreadConfig config = TestConfig();
+                    config.priority = configMAX_PRIORITIES;
+                    Thread thread;
+                    thread.start(config, []() {});
+                }},
 };
 
 /** @brief The mistakes made before the scheduler starts */
@@ -130,6 +193,13 @@ constexpr std::array EARLY_MISTAKES{
                 []() {
                     Notification notification;
                     notification.wait();
+                }},
+    Mistake{.name = "thread_join_before_the_scheduler",
+            .make =
+                []() {
+                    Thread thread;
+                    thread.start(TestConfig(), []() {});
+                    thread.join();
                 }},
 };
 

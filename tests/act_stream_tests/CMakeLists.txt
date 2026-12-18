@@ -28,7 +28,7 @@ target_include_directories(act_stream_tests PRIVATE ${act_os_tests_dir}/std)
 if(ACT_OS_PORT STREQUAL "act_os_std")
     target_link_libraries(act_stream_tests PRIVATE act_stream)
 else()
-    target_link_libraries(act_stream_tests PRIVATE act_os_std)
+    target_link_libraries(act_stream_tests PRIVATE act_foundation act_os_std)
     target_include_directories(act_stream_tests PRIVATE ${PROJECT_SOURCE_DIR}/lib/act_stream/include)
 endif()
 
@@ -45,6 +45,7 @@ act_add_unit_test(act_stream_freertos_tests
     ${act_os_tests_dir}/freertos/kernel_trace.cpp
     test_stream_freertos.cpp
     LIBS
+    act_foundation
     act_os_freertos
 )
 target_include_directories(act_stream_freertos_tests

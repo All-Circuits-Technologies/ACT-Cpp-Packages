@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "act_stream/stream_callback.hpp"
+#include "act_foundation/pointer_callback.hpp"
 
 #include <atomic>
 
@@ -83,7 +83,7 @@ class StreamSubscription
     static_assert(std::atomic<AbsStream<T> *>::is_always_lock_free);
 
     /** @brief Create a subscription at the end of the list of a stream */
-    StreamSubscription(AbsStream<T> &stream, StoredCallback<T> callback)
+    StreamSubscription(AbsStream<T> &stream, foundation::PointerCallback<const T &> callback)
         : m_callback(callback)
     {
         stream.link(*this);
@@ -98,7 +98,7 @@ class StreamSubscription
     std::atomic<AbsStream<T> *> m_stream{nullptr};
 
     /** @brief What an emission calls */
-    StoredCallback<T> m_callback;
+    foundation::PointerCallback<const T &> m_callback;
 };
 
 } // namespace act::stream

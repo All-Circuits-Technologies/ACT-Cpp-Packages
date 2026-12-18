@@ -12,6 +12,11 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+#ifdef configNUMBER_OF_CORES
+static_assert(configNUMBER_OF_CORES == 1,
+              "act_os runs on one core: set configNUMBER_OF_CORES to 1 in FreeRTOSConfig.h");
+#endif
+
 namespace act::os
 {
 

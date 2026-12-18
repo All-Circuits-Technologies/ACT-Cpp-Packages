@@ -13,7 +13,7 @@
 #                       an OS
 #   - act_os_freertos : the port for FreeRTOS, declared when the target of its kernel exists
 #
-# Dependencies: None, except freertos_kernel for act_os_freertos
+# Dependencies: act_foundation, and freertos_kernel for act_os_freertos
 # -----------------------------------------------------------------------------
 
 # Keep the ACT_OS_PORT a project sets as a normal variable, even if it asks for an older CMake
@@ -42,6 +42,7 @@ if(act_os_std_needed AND NOT CMAKE_SYSTEM_NAME STREQUAL "Generic")
         std/mutex.cpp
         std/notification.cpp
         std/recursive_mutex.cpp
+        std/thread.cpp
     )
 
     target_include_directories(act_os_std
@@ -57,6 +58,7 @@ if(act_os_std_needed AND NOT CMAKE_SYSTEM_NAME STREQUAL "Generic")
     find_package(Threads REQUIRED)
     target_link_libraries(act_os_std
         PUBLIC
+        act_foundation
         Threads::Threads
     )
 
@@ -81,6 +83,7 @@ if(TARGET freertos_kernel)
         freertos/mutex.cpp
         freertos/notification.cpp
         freertos/recursive_mutex.cpp
+        freertos/thread.cpp
     )
 
     # Not installed: its headers would overwrite those of act_os_std
@@ -95,6 +98,7 @@ if(TARGET freertos_kernel)
 
     target_link_libraries(act_os_freertos
         PUBLIC
+        act_foundation
         freertos_kernel
     )
 endif()
