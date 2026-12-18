@@ -66,3 +66,32 @@ jobs:
 
       - name: Test
         run: ctest --preset cortex-m4
+
+  espidf:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.1.1
+    defaults:
+      run:
+        shell: bash
+        working-directory: tests/espidf
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Build
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py set-target esp32
+          idf.py build
+
+      # The QEMU of Espressif, which the image holds, runs both cores of the ESP32
+      - name: Test in QEMU
+        run: |
+          . "$IDF_PATH/export.sh"
+          ./run_in_qemu.sh
+
+      # A RISC-V chip of one core: built only, the app runs on two cores
+      - name: Build for the ESP32-C3
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -B build-esp32c3 -D IDF_TARGET=esp32c3 -D SDKCONFIG=build-esp32c3/sdkconfig build
