@@ -5,9 +5,7 @@
 #pragma once
 
 #include "act_os/critical_section.hpp"
-
-#include "FreeRTOS.h"
-#include "task.h"
+#include "act_os_port/kernel.hpp"
 
 namespace act::os
 {

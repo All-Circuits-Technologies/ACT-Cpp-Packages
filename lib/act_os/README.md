@@ -288,9 +288,11 @@ A port can live in the repository of the project. It is a library target that:
 - defines the methods of `act::os::Mutex`, `act::os::RecursiveMutex`, `act::os::CriticalSection`,
   `act::os::Notification`, `act::os::Thread` and `act::os::Clock`
 - links `act_foundation` for its users too
-- exposes to its users the `include/` directory of `act_os` and the one that holds `act_os_port/`
+- exposes to its users the `include/` directory of `act_os` and the ones that hold `act_os_port/`
 
-[`std/`](std/) and [`freertos/`](freertos/) are examples.
+[`std/`](std/) and [`freertos/`](freertos/) are examples. A port for another FreeRTOS can share the
+code of [`freertos_common/`](freertos_common/), as `act_os_freertos` does: it then gives the headers
+that this code includes, `act_os_port/kernel.hpp` and `kernel_state.hpp`, in a directory of its own.
 
 ## Mistakes of the caller
 

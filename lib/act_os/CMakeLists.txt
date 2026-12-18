@@ -72,20 +72,27 @@ if(act_os_std_needed AND NOT CMAKE_SYSTEM_NAME STREQUAL "Generic")
 endif()
 
 # -----------------------------------------------------------------------------
-# Port for FreeRTOS
+# Ports for FreeRTOS
 # -----------------------------------------------------------------------------
+# What the kernel API makes the same is in freertos_common/. Each port gives in its own directory
+# the headers that the shared code includes, kernel_state.hpp and act_os_port/kernel.hpp among them:
+# the directory of a shared source holds none of them, so the include path of the port finds them.
+
+set(act_os_freertos_common_sources
+    ${CMAKE_CURRENT_SOURCE_DIR}/freertos_common/mutex.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/freertos_common/notification.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/freertos_common/recursive_mutex.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/freertos_common/thread.cpp
+)
 
 # The name the official kernel gives to its target. The project brings it, with its configuration
 if(TARGET freertos_kernel)
     # Only built for a target that links it: the configuration of the kernel may not suit it in a
     # project that uses another port
     add_library(act_os_freertos STATIC EXCLUDE_FROM_ALL
+        ${act_os_freertos_common_sources}
         freertos/clock.cpp
         freertos/critical_section.cpp
-        freertos/mutex.cpp
-        freertos/notification.cpp
-        freertos/recursive_mutex.cpp
-        freertos/thread.cpp
     )
 
     # Not installed: its headers would overwrite those of act_os_std
@@ -93,6 +100,7 @@ if(TARGET freertos_kernel)
         PUBLIC
         include
         freertos
+        freertos_common
     )
 
     # C++20 required

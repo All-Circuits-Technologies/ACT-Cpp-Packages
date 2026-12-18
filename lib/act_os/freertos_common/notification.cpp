@@ -5,18 +5,12 @@
 #include "act_os/notification.hpp"
 
 #include "act_os/clock.hpp"
+#include "act_os_port/kernel.hpp"
 #include "act_os_port/native_notification.hpp"
 #include "kernel_state.hpp"
 #include "tick_count.hpp"
 
-#include "FreeRTOS.h"
-#include "task.h"
-
 #include <mutex>
-
-static_assert(configTASK_NOTIFICATION_ARRAY_ENTRIES >= 2,
-              "act_os needs configTASK_NOTIFICATION_ARRAY_ENTRIES set to 2 or more in "
-              "FreeRTOSConfig.h: it keeps the last notification of each task");
 
 namespace act::os
 {
@@ -54,7 +48,7 @@ namespace
      */
     TickType_t ToTicks(Clock::duration delay)
     {
-        return ticks::DelayToTicks<TickType_t>(delay, Clock::PRECISION, portMAX_DELAY - 1);
+        return ticks::DelayToTicks<TickType_t>(delay, TICK, portMAX_DELAY - 1);
     }
 
     /** @brief Set the flag, and get the task to wake, null if none waits */
@@ -71,7 +65,7 @@ namespace
 // to it at once, and it takes the section
 void Notification::notify()
 {
-    if (xPortIsInsideInterrupt() != pdFALSE)
+    if (IsInInterrupt())
     {
         if (TaskHandle_t waiter = SetPending(m_native); waiter != nullptr)
         {
@@ -100,7 +94,7 @@ void Notification::notify()
 
 void Notification::wait()
 {
-    configASSERT(xPortIsInsideInterrupt() == pdFALSE);
+    configASSERT(!IsInInterrupt());
     configASSERT(xTaskGetSchedulerState() == taskSCHEDULER_RUNNING);
 
     TaskHandle_t self = xTaskGetCurrentTaskHandle();
@@ -113,7 +107,7 @@ void Notification::wait()
 
 bool Notification::waitUntil(Clock::time_point deadline)
 {
-    configASSERT(xPortIsInsideInterrupt() == pdFALSE);
+    configASSERT(!IsInInterrupt());
     configASSERT(xTaskGetSchedulerState() == taskSCHEDULER_RUNNING);
 
     TaskHandle_t self = xTaskGetCurrentTaskHandle();

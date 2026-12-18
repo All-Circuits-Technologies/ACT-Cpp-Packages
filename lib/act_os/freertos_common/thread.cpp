@@ -5,17 +5,12 @@
 #include "act_os/thread.hpp"
 
 #include "act_foundation/pointer_callback.hpp"
+#include "act_os_port/kernel.hpp"
 #include "act_os_port/native_thread.hpp"
 #include "act_os_port/thread_config.hpp"
-
-#include "FreeRTOS.h"
-#include "task.h"
+#include "kernel_state.hpp"
 
 #include <span>
-
-static_assert(INCLUDE_vTaskDelete == 1 && INCLUDE_vTaskSuspend == 1,
-              "act_os needs INCLUDE_vTaskDelete and INCLUDE_vTaskSuspend set to 1 in "
-              "FreeRTOSConfig.h");
 
 namespace act::os
 {
@@ -43,16 +38,14 @@ namespace
     /**
      * @brief Tell that the calling task joins
      *
-     * A critical section, since the smallest cores have no atomic exchange.
-     *
      * @return false if another task joins already
      */
     bool TakeJoin(NativeThread &native)
     {
-        taskENTER_CRITICAL();
+        EnterKernelSection();
         const bool isTaken = !native.isJoining;
         native.isJoining = true;
-        taskEXIT_CRITICAL();
+        ExitKernelSection();
         return isTaken;
     }
 
@@ -62,7 +55,7 @@ void Thread::launch(const ThreadConfig &config, foundation::PointerCallback<> bo
 {
     const UBaseType_t priority = config.priority.value();
     const std::span<StackType_t> stack = config.stack.words();
-    configASSERT(xPortIsInsideInterrupt() == pdFALSE);
+    configASSERT(!IsInInterrupt());
     configASSERT(!isStarted());
     configASSERT(priority > tskIDLE_PRIORITY);
     configASSERT(priority < configMAX_PRIORITIES);
@@ -70,13 +63,7 @@ void Thread::launch(const ThreadConfig &config, foundation::PointerCallback<> bo
 
     m_native.body = body;
     m_native.isStarted = true;
-    xTaskCreateStatic(&Run,
-                      config.name,
-                      stack.size(),
-                      &m_native,
-                      priority,
-                      stack.data(),
-                      &m_native.control);
+    CreateTask(&Run, &m_native, config, m_native.control);
 }
 
 void Thread::join()
@@ -89,6 +76,7 @@ void Thread::join()
 
     m_native.ended.wait();
     // The task is suspended, or about to be: it uses nothing of the object any more
+    WaitUntilNotRunning(m_native.task);
     vTaskDelete(m_native.task);
     m_native.task = nullptr;
     m_native.isStarted = false;
