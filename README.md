@@ -18,6 +18,7 @@ applications developed by All-Circuits Technologies.
   - [Build Options](#build-options)
   - [Run the Tests](#run-the-tests)
   - [Build for a Cortex-M4](#build-for-a-cortex-m4)
+  - [Build for ESP-IDF](#build-for-esp-idf)
   - [Use Individual Libraries](#use-individual-libraries)
 - [Development](#development)
   - [Development Container](#development-container)
@@ -59,8 +60,8 @@ general-purpose applications developed by All-Circuits Technologies.
 - **C++ Standard:** C++20 or later
 - **CMake:** Version 3.23 or later (3.25 or later to use the presets)
 - **Compiler:** GCC 13+ or Clang 18+
-- **OS:** Linux (some libraries are Linux-specific), and FreeRTOS for `act_os`, `act_ao`,
-  `act_stream`, `act_timer` and `act_logger`
+- **OS:** Linux (some libraries are Linux-specific), FreeRTOS for `act_os`, `act_ao`, `act_stream`,
+  `act_timer` and `act_logger`, and ESP-IDF for the first four
 
 ### Dependencies
 
@@ -152,6 +153,22 @@ sudo apt-get install gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-non
 The tests run on the PC: they check that the images of [`tests/embedded/`](tests/embedded/), linked
 as a firmware is, hold no function of the heap, that `act_logger` stays small, and that the lines
 below the minimum level are left out. The CI runs these commands on every push too.
+
+### Build for ESP-IDF
+
+[`tests/espidf/`](tests/espidf/) is an ESP-IDF project for the ESP32 that runs the same libraries
+with the ESP-IDF port of `act_os`, on both cores. With ESP-IDF installed and its `export.sh` sourced:
+
+```bash
+cd tests/espidf
+idf.py set-target esp32
+idf.py build
+./run_in_qemu.sh
+```
+
+`run_in_qemu.sh` runs it in the QEMU of Espressif, which ESP-IDF installs with
+`idf_tools.py install qemu-xtensa`, and fails unless every check passed. The CI runs these commands
+on every push in the image `espressif/idf`, and builds the project for the ESP32-C3 too.
 
 ### Use Individual Libraries
 

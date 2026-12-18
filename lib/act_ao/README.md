@@ -209,10 +209,13 @@ with a refusal, fill the queue. It allocates, so it is for the tests that run on
 
 ## On a microcontroller
 
-- `act_os` needs a port, and `FreeRTOSConfig.h` some options: see
-  [its README](../act_os/README.md#freertos).
-- A message holds no memory nor other resource, or it does not build. Keep the data elsewhere, and
-  post a number, a pointer or a fixed array.
+- `act_os` needs a port, and `FreeRTOSConfig.h` or the `sdkconfig` of ESP-IDF some options: see
+  its README, [for FreeRTOS](../act_os/README.md#freertos) and
+  [for ESP-IDF](../act_os/README.md#esp-idf).
+- Under FreeRTOS, a message holds no memory nor other resource, or it does not build. Keep the data
+  elsewhere, and post a number, a pointer or a fixed array. ESP-IDF has a heap: a message may hold
+  memory there, and a `HeapActiveObject` can be used, but such a message is never posted from an
+  interrupt.
 - A message enters the queue with the interrupts masked, so it is short. For a long one, post its
   place in an array.
 - If it is not trivially copyable, it is copied before, then moved with the interrupts masked: its
@@ -221,8 +224,8 @@ with a refusal, fill the queue. It allocates, so it is for the tests that run on
   if its priority allows calls to the kernel. An accepted post in an interrupt asks for a switch to
   the object, if it is more urgent.
 - A post is not made while a `CriticalSection` is held.
-- `start()` can be called before the scheduler starts, but the kernel then leaves the interrupts
-  masked until it does: it comes last in `main`.
+- `start()` can be called before the scheduler starts. Under FreeRTOS, the kernel then leaves the
+  interrupts masked until it does: it comes last in `main`.
 - `stop()` is not called before the scheduler starts, if the object is started.
 - The object is static, or lives as long as its task: its memory holds the task and the messages.
 
@@ -231,10 +234,10 @@ without the stack:
 
 | Object                 | Bytes |
 | ---------------------- | ----- |
-| 10 messages of 4 bytes | 216   |
-| 10 messages of 8 bytes | 256   |
+| 10 messages of 4 bytes | 224   |
+| 10 messages of 8 bytes | 264   |
 
-That is 176 bytes and the messages. 120 of them are those of `act::os::Thread`.
+That is 184 bytes and the messages. 124 of them are those of `act::os::Thread`.
 
 ## Mistakes of the caller
 

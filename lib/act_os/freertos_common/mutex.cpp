@@ -4,13 +4,10 @@
 
 #include "act_os/mutex.hpp"
 
+#include "act_os_port/kernel.hpp"
 #include "act_os_port/native_mutex.hpp"
 #include "kernel_mutex.hpp"
 #include "kernel_state.hpp"
-
-#include "FreeRTOS.h"
-#include "semphr.h"
-#include "task.h"
 
 namespace act::os
 {
