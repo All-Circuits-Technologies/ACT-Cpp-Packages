@@ -47,7 +47,10 @@ which can add about 7 KB and the heap functions to the image, or fail to link wi
 
 ## Choosing the port
 
-`ACT_OS_PORT` is the name of the CMake target of the port.
+`ACT_OS_PORT` is the name of the CMake target of the port. It is chosen once for the whole build,
+when CMake configures it, for example in a preset: the classes hold the native type of the port,
+so each library that uses `act_os` is compiled for it. It names a target rather than a keyword so
+that a project can give its own port, see [Adding a port](#adding-a-port).
 
 | Port              | OS                  |
 | ----------------- | ------------------- |
