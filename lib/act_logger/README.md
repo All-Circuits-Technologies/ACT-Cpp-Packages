@@ -207,7 +207,6 @@ target_include_directories(freertos_config INTERFACE
 add_subdirectory(path/to/FreeRTOS-Kernel)
 
 set(ACT_OS_PORT act_os_freertos)
-set(ACT_TEXT fixed)
 add_subdirectory(path/to/act_cpp_packages/lib/act_foundation)
 add_subdirectory(path/to/act_cpp_packages/lib/act_os)
 add_subdirectory(path/to/act_cpp_packages/lib/act_logger)
@@ -237,7 +236,7 @@ cmake --build build
 - **`assert()`:** the one of newlib links `printf` and the heap. Define `NDEBUG`, as `MinSizeRel`
   does, or give your own `__assert_func()`.
 - **Contents:** without an OS, the library holds neither the console nor the older helpers, printers
-  and services, and `ACT_TEXT` must be `fixed`.
+  and services, and `ACT_TEXT` is `fixed`.
 
 ## Building a text
 
@@ -246,8 +245,11 @@ text of a message. It takes a keyword and not a target, as the engines belong to
 
 | `ACT_TEXT`        | Built with                             | Length                        |
 | ----------------- | -------------------------------------- | ----------------------------- |
-| `std`, by default | `std::format` and `std::ostringstream` | Any                           |
+| `std`             | `std::format` and `std::ostringstream` | Any                           |
 | `fixed`           | ETL, without heap, exception or RTTI   | `ACT_LOG_MESSAGE_LENGTH`, 160 |
+
+The default is `std`, and `fixed` without an OS, where `std` does not build. A project for a
+microcontroller that sets `std` gets an error when CMake configures it.
 
 With `fixed`, a longer message is cut and ends with `...`. The project provides ETL as the CMake
 package `etl`, or adds its sources with `add_subdirectory()` before `act_logger`, which then uses the

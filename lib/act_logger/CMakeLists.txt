@@ -10,8 +10,8 @@
 #
 # ACT_TEXT chooses how the text of a line is built:
 #
-#   - std   : with std::format and std::ostringstream, of any length. The default
-#   - fixed : with ETL, in a buffer of fixed size and without heap
+#   - std   : with std::format and std::ostringstream, of any length. The default with an OS
+#   - fixed : with ETL, in a buffer of fixed size and without heap. The default without an OS
 #
 # Each engine is a folder of text/, with headers of the same names.
 #
@@ -21,14 +21,20 @@
 # act_logger_console, a library of its own, is the output for stdout and stderr. It is only declared
 # where a console exists.
 #
-# Without an OS, ACT_TEXT must be fixed, and only Logger and what it uses are built.
+# Without an OS, ACT_TEXT cannot be std, and only Logger and what it uses are built.
 #
 # Dependencies: act_foundation, act_os, act_text with an OS, and etl when ACT_TEXT is fixed
 # -----------------------------------------------------------------------------
 
 # Keep the options a project sets as normal variables, even if it asks for an older CMake
 cmake_policy(SET CMP0126 NEW)
-set(ACT_TEXT std CACHE STRING "How act_logger builds a text: std or fixed")
+# Without an OS, std does not build: fixed is then the default
+if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
+    set(act_logger_default_text fixed)
+else()
+    set(act_logger_default_text std)
+endif()
+set(ACT_TEXT ${act_logger_default_text} CACHE STRING "How act_logger builds a text: std or fixed")
 set_property(CACHE ACT_TEXT PROPERTY STRINGS std fixed)
 set(ACT_LOG_MESSAGE_LENGTH 160 CACHE STRING "Characters of a message when ACT_TEXT is fixed")
 set(ACT_LOG_MIN_LEVEL TRACE CACHE STRING "The lowest level of act_logger kept in the binary")
