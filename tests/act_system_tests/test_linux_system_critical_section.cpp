@@ -13,9 +13,9 @@
  * Every test uses its own slug, and the lock file it creates is removed afterwards.
  */
 
-#include "act_logger/services/logger_manager.hpp"
 #include "act_system/linux/linux_system_critical_section.hpp"
 #include "act_system/system_critical_section.hpp"
+#include "act_test_common/recording_logger.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -77,8 +77,6 @@ namespace
       protected:
         void SetUp() override
         {
-            ASSERT_TRUE(m_loggerManager.init());
-
             const auto *testInfo = ::testing::UnitTest::GetInstance()->current_test_info();
             m_slug = std::string("act_system_test_") + std::to_string(::getpid()) + "_" +
                      testInfo->name();
@@ -91,9 +89,9 @@ namespace
             std::filesystem::remove(m_lockFilePath);
         }
 
-        [[nodiscard]] act::logger::LoggerManager &getLoggerManager()
+        [[nodiscard]] const act::logger::Logger &getLogger()
         {
-            return m_loggerManager;
+            return m_logger.logger();
         }
 
         [[nodiscard]] const std::string &getSlug() const
@@ -107,7 +105,7 @@ namespace
         }
 
       private:
-        act::logger::LoggerManager m_loggerManager;
+        act::tests::RecordingLogger m_logger;
         std::string m_slug;
         std::string m_lockFilePath;
     };
@@ -119,7 +117,7 @@ namespace
 
     TEST_F(LinuxSystemCriticalSectionTest, ConstructionCreatesTheLockFileWithoutLocking)
     {
-        const LinuxSystemCriticalSection criticalSection(getSlug(), getLoggerManager());
+        const LinuxSystemCriticalSection criticalSection(getSlug(), getLogger());
 
         EXPECT_TRUE(std::filesystem::exists(getLockFilePath()));
         EXPECT_FALSE(IsLockHeld(getLockFilePath()));
@@ -127,7 +125,7 @@ namespace
 
     TEST_F(LinuxSystemCriticalSectionTest, EnterTakesTheLockAndLeaveReleasesIt)
     {
-        const LinuxSystemCriticalSection criticalSection(getSlug(), getLoggerManager());
+        const LinuxSystemCriticalSection criticalSection(getSlug(), getLogger());
 
         ASSERT_TRUE(criticalSection.enter());
         EXPECT_TRUE(IsLockHeld(getLockFilePath()));
@@ -138,15 +136,15 @@ namespace
 
     TEST_F(LinuxSystemCriticalSectionTest, LeaveWithoutEnterSucceeds)
     {
-        const LinuxSystemCriticalSection criticalSection(getSlug().c_str(), getLoggerManager());
+        const LinuxSystemCriticalSection criticalSection(getSlug().c_str(), getLogger());
 
         EXPECT_TRUE(criticalSection.leave());
     }
 
     TEST_F(LinuxSystemCriticalSectionTest, SecondSectionWithTheSameSlugWaitsForTheFirstToLeave)
     {
-        const LinuxSystemCriticalSection first(getSlug(), getLoggerManager());
-        const LinuxSystemCriticalSection second(getSlug().c_str(), getLoggerManager());
+        const LinuxSystemCriticalSection first(getSlug(), getLogger());
+        const LinuxSystemCriticalSection second(getSlug().c_str(), getLogger());
         ASSERT_TRUE(first.enter());
 
         std::atomic<bool> secondEntered{false};
@@ -172,8 +170,8 @@ namespace
         const std::string otherLockFilePath = "/tmp/" + otherSlug + ".lock";
 
         {
-            const LinuxSystemCriticalSection first(getSlug(), getLoggerManager());
-            const LinuxSystemCriticalSection second(otherSlug, getLoggerManager());
+            const LinuxSystemCriticalSection first(getSlug(), getLogger());
+            const LinuxSystemCriticalSection second(otherSlug, getLogger());
 
             ASSERT_TRUE(first.enter());
             EXPECT_FALSE(IsLockHeld(otherLockFilePath));
@@ -186,7 +184,7 @@ namespace
     TEST_F(LinuxSystemCriticalSectionTest, DestructionReleasesTheLock)
     {
         {
-            const LinuxSystemCriticalSection criticalSection(getSlug(), getLoggerManager());
+            const LinuxSystemCriticalSection criticalSection(getSlug(), getLogger());
             ASSERT_TRUE(criticalSection.enter());
             ASSERT_TRUE(IsLockHeld(getLockFilePath()));
         }
@@ -201,7 +199,7 @@ namespace
 
         for (int index = 0; index < sectionCount; ++index)
         {
-            const LinuxSystemCriticalSection criticalSection(getSlug(), getLoggerManager());
+            const LinuxSystemCriticalSection criticalSection(getSlug(), getLogger());
             ASSERT_TRUE(criticalSection.enter());
         }
 
@@ -210,7 +208,7 @@ namespace
 
     TEST_F(LinuxSystemCriticalSectionTest, LockIsSeenFromAnotherProcess)
     {
-        const LinuxSystemCriticalSection criticalSection(getSlug(), getLoggerManager());
+        const LinuxSystemCriticalSection criticalSection(getSlug(), getLogger());
 
         const auto childSeesTheLock = [this]() {
             const pid_t pid = ::fork();
@@ -236,7 +234,7 @@ namespace
         const std::string slug = getSlug() + "_missing_dir/section";
         ASSERT_FALSE(std::filesystem::exists("/tmp/" + getSlug() + "_missing_dir"));
 
-        const LinuxSystemCriticalSection criticalSection(slug, getLoggerManager());
+        const LinuxSystemCriticalSection criticalSection(slug, getLogger());
 
         EXPECT_FALSE(criticalSection.enter());
         EXPECT_FALSE(criticalSection.leave());

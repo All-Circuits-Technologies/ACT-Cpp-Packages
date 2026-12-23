@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_logger/logger.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -75,7 +75,7 @@ class RestartableTimer
      * @param startImmediately Flag indicating whether the timer should start immediately upon
      *                         construction
      */
-    explicit RestartableTimer(const act::foundation::AbsLogger &logger,
+    explicit RestartableTimer(const act::logger::Logger &logger,
                               unsigned int durationMs,
                               const std::function<void(StartId)> &callback,
                               bool periodic = false,
@@ -170,7 +170,7 @@ class RestartableTimer
 
   private:
     /** @brief Logger instance */
-    const act::foundation::AbsLogger &m_logger;
+    const act::logger::Logger &m_logger;
 
     /** @brief Callback function to be called when the timer expires */
     std::function<void(StartId)> m_callback;

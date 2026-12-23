@@ -19,10 +19,10 @@
 struct archive;
 struct archive_entry;
 
-namespace act::foundation
+namespace act::logger
 {
-class AbsLogger;
-} // namespace act::foundation
+class Logger;
+} // namespace act::logger
 
 namespace act::archive
 {
@@ -50,9 +50,7 @@ class ArchiveReader::Impl : private act::foundation::NotCopiableNotMovable
      * @param options The reading options, copied
      * @param logger The logger to use; it must outlive the reading
      */
-    Impl(const std::string &data,
-         ArchiveReaderOptions options,
-         const act::foundation::AbsLogger &logger);
+    Impl(const std::string &data, ArchiveReaderOptions options, const act::logger::Logger &logger);
 
     /** @brief Free the libarchive reader, see closeLibarchive() */
     ~Impl() override;
@@ -162,7 +160,7 @@ class ArchiveReader::Impl : private act::foundation::NotCopiableNotMovable
     const ArchiveReaderOptions m_options;
 
     /** @brief The logger */
-    const act::foundation::AbsLogger &m_logger;
+    const act::logger::Logger &m_logger;
 
     /**
      * @brief The libarchive reader, nullptr until open(), for an empty ZIP archive, and once the

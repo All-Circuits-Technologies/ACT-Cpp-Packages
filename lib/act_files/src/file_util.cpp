@@ -7,7 +7,7 @@
 #include "act_files/file_util.hpp"
 
 #include "act_files/ext_file.hpp"
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_logger/logger.hpp"
 #include "act_text/string_util.hpp"
 
 #include <cstddef>
@@ -23,7 +23,7 @@
 namespace act::files::FileUtil
 {
 std::optional<std::string> ReadFile(const std::string &path,
-                                    const act::foundation::AbsLogger &logger,
+                                    const act::logger::Logger &logger,
                                     std::ios::openmode mode)
 {
     std::ifstream file(path, mode);
@@ -42,7 +42,7 @@ std::optional<std::string> ReadFile(const std::string &path,
 }
 
 std::optional<int> ReadFileAsInt(const std::string &path,
-                                 const act::foundation::AbsLogger &logger,
+                                 const act::logger::Logger &logger,
                                  std::ios::openmode mode)
 {
     auto optContent = ReadFile(path, logger, mode);
@@ -81,7 +81,7 @@ std::optional<int> ReadFileAsInt(const std::string &path,
 
 bool WriteFile(const std::string &path,
                const std::string &content,
-               const act::foundation::AbsLogger &logger,
+               const act::logger::Logger &logger,
                std::ios::openmode mode)
 {
     std::ofstream file(path, mode);
@@ -112,7 +112,7 @@ bool WriteFile(const std::string &path,
 }
 
 std::shared_ptr<ExtFile> CreateFile(const std::string &path,
-                                    const act::foundation::AbsLogger &logger,
+                                    const act::logger::Logger &logger,
                                     std::ios::openmode mode,
                                     bool isTemp)
 {
@@ -126,7 +126,7 @@ std::shared_ptr<ExtFile> CreateFile(const std::string &path,
 }
 
 std::shared_ptr<ExtFile> CreateFile(const std::string &path,
-                                    const act::foundation::AbsLogger &logger,
+                                    const act::logger::Logger &logger,
                                     bool isTemp)
 {
     auto *extFile = new ExtFile(path, logger, isTemp);

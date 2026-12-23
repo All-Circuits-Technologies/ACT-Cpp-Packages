@@ -13,10 +13,10 @@
 #include <set>
 #include <string>
 
-namespace act::foundation
+namespace act::logger
 {
-class AbsLogger;
-} // namespace act::foundation
+class Logger;
+} // namespace act::logger
 
 namespace act::archive
 {
@@ -55,7 +55,7 @@ class ArchiveWriter::Impl : private act::foundation::NotCopiableNotMovable
      * @param sink The sink to write the archive to
      * @param logger The logger to use
      */
-    Impl(AbsArchiveSink &sink, const act::foundation::AbsLogger &logger);
+    Impl(AbsArchiveSink &sink, const act::logger::Logger &logger);
 
     /** @brief Free the libarchive writer, see closeLibarchive() */
     ~Impl() override;
@@ -173,7 +173,7 @@ class ArchiveWriter::Impl : private act::foundation::NotCopiableNotMovable
     AbsArchiveSink &m_sink;
 
     /** @brief The logger */
-    const act::foundation::AbsLogger &m_logger;
+    const act::logger::Logger &m_logger;
 
     /** @brief The libarchive writer, nullptr until open(), and once finalized or failed */
     struct archive *m_archive{nullptr};

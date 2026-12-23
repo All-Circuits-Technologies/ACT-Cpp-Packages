@@ -12,12 +12,10 @@
 
 #include "act_linux_io/led/linux_led.hpp"
 #include "act_linux_io/led/trigger/simple_led_trigger_config.hpp"
-#include "act_logger/helpers/logger_helper.hpp"
-#include "act_logger/services/logger_manager.hpp"
+#include "act_test_common/recording_logger.hpp"
 
 #include <gtest/gtest.h>
 
-#include <memory>
 #include <optional>
 #include <string>
 
@@ -32,20 +30,13 @@ namespace
     class SimpleLedTriggerConfigTest : public ::testing::Test
     {
       protected:
-        void SetUp() override
+        [[nodiscard]] const act::logger::Logger &getLogger() const
         {
-            ASSERT_TRUE(m_loggerManager.init());
-            m_logger = m_loggerManager.createSubLogger("test");
-        }
-
-        [[nodiscard]] act::logger::LoggerHelper &getLogger() const
-        {
-            return *m_logger;
+            return m_logger.logger();
         }
 
       private:
-        act::logger::LoggerManager m_loggerManager;
-        std::shared_ptr<act::logger::LoggerHelper> m_logger;
+        act::tests::RecordingLogger m_logger;
     };
 
     TEST_F(SimpleLedTriggerConfigTest, FiringIsANoOpWhichSucceeds)

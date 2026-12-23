@@ -10,7 +10,7 @@
 #include "act_archive/types/archive_format.hpp"
 #include "act_archive/types/entry_type.hpp"
 #include "act_archive/utilities/archive_path_util.hpp"
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_logger/logger.hpp"
 #include "act_text/string_util.hpp"
 #include "utilities/libarchive_util.hpp"
 #include "utilities/scoped_utf8_locale.hpp"
@@ -34,7 +34,7 @@ namespace act::archive
 {
 ArchiveReader::Impl::Impl(const std::string &data,
                           ArchiveReaderOptions options,
-                          const act::foundation::AbsLogger &logger)
+                          const act::logger::Logger &logger)
     : m_data(data),
       m_options(std::move(options)),
       m_logger(logger)

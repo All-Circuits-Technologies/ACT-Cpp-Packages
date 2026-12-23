@@ -7,8 +7,7 @@
 #include "act_property_core/properties/abs_registered_property.hpp"
 #include "act_property_core/services/abs_property_store.hpp"
 
-#include "act_foundation/logger/abs_logger.hpp"
-#include "act_logger/services/logger_manager.hpp"
+#include "act_logger/logger.hpp"
 
 namespace act::property
 {
@@ -19,8 +18,8 @@ namespace
     constexpr const char *LoggerCategory = "property";
 } // namespace
 
-AbsPropertyManager::AbsPropertyManager(act::logger::LoggerManager &logger)
-    : m_logger(logger.createSubLogger(LoggerCategory))
+AbsPropertyManager::AbsPropertyManager(const act::logger::Logger &parentLogger)
+    : m_logger(LoggerCategory, parentLogger)
 {
 }
 
@@ -29,7 +28,7 @@ bool AbsPropertyManager::init()
     AbsPropertyStore &store = accessStore();
     if (!store.init())
     {
-        m_logger->error("Failed to initialize the property store");
+        m_logger.error("Failed to initialize the property store");
         return false;
     }
 
@@ -37,7 +36,7 @@ bool AbsPropertyManager::init()
     {
         if (!property->seedIntoStore())
         {
-            m_logger->errorStream()
+            m_logger.errorStream()
                 << "Failed to seed property '" << property->getKey() << "' into the store";
             return false;
         }
@@ -56,9 +55,9 @@ void AbsPropertyManager::unregisterProperty(AbsRegisteredProperty &property)
     std::erase(m_properties, &property);
 }
 
-act::foundation::AbsLogger &AbsPropertyManager::accessLogger() const
+const act::logger::Logger &AbsPropertyManager::accessLogger() const
 {
-    return *m_logger;
+    return m_logger;
 }
 
 } // namespace act::property

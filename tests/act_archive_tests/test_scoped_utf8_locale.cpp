@@ -54,7 +54,7 @@ namespace
         const RecordingLogger logger;
         ASSERT_TRUE(IsThreadOnTheGlobalLocale());
         {
-            const ScopedUtf8Locale utf8Locale(logger);
+            const ScopedUtf8Locale utf8Locale(logger.logger());
 
             EXPECT_TRUE(utf8Locale.isActive());
             EXPECT_EQ(ThreadCharset(), "UTF-8");
@@ -68,7 +68,7 @@ namespace
         const RecordingLogger logger;
         const std::array<const char *, 2> localeNames{MISSING_LOCALE, "C.UTF-8"};
         {
-            const ScopedUtf8Locale utf8Locale(logger, localeNames);
+            const ScopedUtf8Locale utf8Locale(logger.logger(), localeNames);
 
             EXPECT_TRUE(utf8Locale.isActive());
             EXPECT_EQ(ThreadCharset(), "UTF-8");
@@ -84,7 +84,7 @@ namespace
         const RecordingLogger logger;
         const std::array<const char *, 2> localeNames{MISSING_LOCALE, "yy_YY.UTF-8"};
         {
-            const ScopedUtf8Locale utf8Locale(logger, localeNames);
+            const ScopedUtf8Locale utf8Locale(logger.logger(), localeNames);
 
             EXPECT_FALSE(utf8Locale.isActive());
             EXPECT_TRUE(IsThreadOnTheGlobalLocale());

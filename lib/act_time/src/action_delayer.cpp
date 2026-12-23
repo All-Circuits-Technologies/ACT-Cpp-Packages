@@ -4,7 +4,7 @@
 
 #include "act_time/action_delayer.hpp"
 
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_logger/logger.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -15,7 +15,7 @@
 namespace act::time
 {
 
-ActionDelayer::ActionDelayer(const act::foundation::AbsLogger &logger,
+ActionDelayer::ActionDelayer(const act::logger::Logger &logger,
                              unsigned int delayMs,
                              const std::function<void()> &callback,
                              std::optional<unsigned int> maxDelayMs,

@@ -11,4 +11,5 @@ act_add_unit_test(act_time_tests
     test_restartable_timer.cpp
     LIBS
     act_time
+    act_test_common
 )

@@ -91,7 +91,8 @@ make
 - `ACT_OS_PORT`: CMake target of the port of `act_os` to use (default: `act_os_std`, for
   Linux), see [its README](lib/act_os/README.md#choosing-the-port)
 - `ACT_TEXT`: how `act_logger` builds a text, `std` (default) or `fixed`, without heap, see
-  [its README](lib/act_logger/README.md#building-a-text)
+  [its README](lib/act_logger/README.md#building-a-text). `act_threading`, `act_system` and
+  `act_db_core`, and the libraries that use them, need `std`
 - `ACT_LOG_MESSAGE_LENGTH`: characters of a message when `ACT_TEXT` is `fixed` (default: 160)
   or when it comes from C, with both engines
 - `ACT_LOG_MIN_LEVEL`: the lowest level of `act_logger` kept in the binary (default: `TRACE`), see
@@ -157,11 +158,9 @@ too.
 Each library can be integrated into your CMake project using `add_subdirectory()`:
 
 ```cmake
-add_subdirectory(path/to/act_cpp_packages/lib/act_files act_files)
 add_subdirectory(path/to/act_cpp_packages/lib/act_foundation act_foundation)
 add_subdirectory(path/to/act_cpp_packages/lib/act_logger act_logger)
 add_subdirectory(path/to/act_cpp_packages/lib/act_os act_os)
-add_subdirectory(path/to/act_cpp_packages/lib/act_text act_text)
 target_link_libraries(your_target PRIVATE act_logger)
 ```
 
