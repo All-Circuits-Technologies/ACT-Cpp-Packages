@@ -18,7 +18,7 @@ namespace
     thread_local const char THIS_THREAD = 0;
 
     /** @brief Only the holder writes its mark, so a relaxed read tells if it is this thread */
-    bool IsHeldByThisThread(const NativeCriticalSection &native)
+    [[maybe_unused]] bool IsHeldByThisThread(const NativeCriticalSection &native)
     {
         return native.holder.load(std::memory_order_relaxed) == &THIS_THREAD;
     }
