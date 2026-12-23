@@ -63,7 +63,7 @@ void Logger::logText(foundation::LogsLevel::Enum level, std::string_view message
     // Cuts it, so that a layout has the room to end its line
     MessageText text;
     text.append(message);
-    write(level, text);
+    write(level, text.view());
 }
 
 Logger::Path Logger::path() const
@@ -89,9 +89,9 @@ Logger::Path Logger::path() const
     return path;
 }
 
-void Logger::write(foundation::LogsLevel::Enum level, const MessageText &message) const
+void Logger::write(foundation::LogsLevel::Enum level, std::string_view message) const
 {
-    m_manager.write(level, path(), message.view());
+    m_manager.write(level, path(), message);
 }
 
 } // namespace act::logger

@@ -24,6 +24,7 @@ act_foundation (`AbsLogger`, `LogsLevel`, `LoggerStream`).
 - **Text:** The text of a message, built with or without heap
 - **Loggers:** `Logger`, `LogManager`, `LogLevelRule`, with the outputs and layouts of the project
 - **Console:** `ConsoleLogOutput`, in the target `act_logger_console`
+- **C:** `logger.h`, for the components in C of the same program
 
 ## Loggers
 
@@ -122,6 +123,57 @@ constructor. It flushes each line. It is a CMake target of its own, `act_logger_
 - **They must not log**, nor call code that logs: the thread would block.
 - With `std`, what they throw is dropped, and the line with it. With `fixed`, they must not throw.
 - With `fixed`, a layout can add 48 characters to the path and the message.
+
+### Logging from C
+
+`logger.h` lets a component in C write its lines through a `Logger` of the C++ part, with its path,
+levels, layouts and outputs. The component only keeps a pointer:
+
+```c
+#include "act_logger/logger.h"
+
+static const logger_t *pump_logger;
+
+void pump_init(const logger_t *logger)
+{
+    pump_logger = logger;
+}
+
+void pump_start(int speed)
+{
+    LOGGER_INFO(pump_logger, "started at %d rpm", speed); // [INFO] [app/pump] started at 12 rpm
+}
+```
+
+The C++ part owns the logger, which must outlive the use of its handle. The handle is never null: do
+not log before the call that gives it.
+
+```cpp
+const act::logger::Logger pump("pump", app);
+pump_init(act::logger::toHandle(pump));
+```
+
+The macros are `LOGGER_TRACE`, `LOGGER_DEBUG`, `LOGGER_INFO`, `LOGGER_WARNING`, `LOGGER_ERROR` and
+`LOGGER_FATAL`. `logger_log(logger, level, ...)` does the same with a level known at run time.
+
+- **Never log from an interrupt or a critical section:** a line takes a mutex.
+- The format is the one of `printf`, checked by the compiler. A message above
+  `ACT_LOG_MESSAGE_LENGTH` is cut and ends with `...`, with `std` too. It is empty when
+  `vsnprintf()` refuses the format.
+- When the level of the logger is off, the arguments are evaluated, but not formatted. Below
+  `ACT_LOG_MIN_LEVEL`, a macro does not evaluate them, and leaves neither code nor text in the
+  binary, even without optimisation.
+- A macro named `TRACE`, `DEBG`, `INFO`, `WARNING`, `ERR`, `FATAL` or `NONE`, defined before the
+  `#include`, can stop the build: `ACT_LOG_MIN_LEVEL` holds one of these words.
+- **newlib-nano** knows neither `%hh`, `%ll`, `%z`, `%j` nor `%t`: it writes their letters, and the
+  next arguments are wrong. Cast to `int` or `long` instead. It writes nothing for a float, and reads
+  the address 0 for a null `%s`.
+- **Heap:** the `vsnprintf()` of newlib-nano links `malloc()`, but does not call it. With
+  `-u _printf_float`, a float does.
+- **Stack:** on a Cortex-M4, with GCC 13 and `-Os`, a line takes 860 bytes, and 960 with `-Og`, plus
+  what the output calls.
+- **Flash:** a firmware that only logs from C takes 4.6 KB more. One that never does links nothing of
+  it.
 
 ### On a microcontroller
 

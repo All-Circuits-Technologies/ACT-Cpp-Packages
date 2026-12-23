@@ -93,6 +93,7 @@ make
 - `ACT_TEXT`: how `act_logger` builds a text, `std` (default) or `fixed`, without heap, see
   [its README](lib/act_logger/README.md#building-a-text)
 - `ACT_LOG_MESSAGE_LENGTH`: characters of a message when `ACT_TEXT` is `fixed` (default: 160)
+  or when it comes from C, with both engines
 - `ACT_LOG_MIN_LEVEL`: the lowest level of `act_logger` kept in the binary (default: `TRACE`), see
   [its README](lib/act_logger/README.md#minimum-level-of-the-build)
 
@@ -147,7 +148,9 @@ sudo apt-get install gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-non
 
 The tests run on the PC: they check that the images of [`tests/embedded/`](tests/embedded/), linked
 as a firmware is, hold no function of the heap, that `act_logger` stays small, and that the lines
-below the minimum level are left out. The CI runs these commands on every push too.
+below the minimum level are left out. The image that logs from C may hold `malloc()` and `free()`,
+which `vsnprintf()` links, but neither `new` nor `delete`. The CI runs these commands on every push
+too.
 
 ### Use Individual Libraries
 

@@ -105,7 +105,7 @@ class Logger
         }
         MessageText message;
         message.format(format, first, rest...);
-        write(level, message);
+        write(level, message.view());
     }
 
     /**
@@ -295,6 +295,7 @@ class Logger
     }
 
   private:
+    friend class CLineWriter;
     friend class LogManager;
     friend class LoggerStream;
 
@@ -320,8 +321,8 @@ class Logger
     /** @brief Build the path: the names from the root, joined by `/` */
     [[nodiscard]] Path path() const;
 
-    /** @brief Write a message whose level was checked */
-    void write(foundation::LogsLevel::Enum level, const MessageText &message) const;
+    /** @brief Write a message whose level was checked, of MESSAGE_LENGTH at most with fixed */
+    void write(foundation::LogsLevel::Enum level, std::string_view message) const;
 
     /* ## Data members */
   private:

@@ -26,7 +26,7 @@ LoggerStream::~LoggerStream()
 {
     if (m_isOn && m_text && !m_text->view().empty())
     {
-        m_logger.write(m_level, *m_text);
+        m_logger.write(m_level, m_text->view());
     }
 }
 

@@ -18,6 +18,8 @@
 # ACT_LOG_MIN_LEVEL is a value of LogsLevel::Enum. Below it nothing is logged, and the calls
 # named after a level, as debug(), leave neither code nor text in an optimised binary.
 #
+# logger.h is the interface for C. Only a program that logs from C links its source, and vsnprintf().
+#
 # act_logger_console, a library of its own, is the output for stdout and stderr. It is only declared
 # where a console exists.
 #
@@ -36,7 +38,8 @@ else()
 endif()
 set(ACT_TEXT ${act_logger_default_text} CACHE STRING "How act_logger builds a text: std or fixed")
 set_property(CACHE ACT_TEXT PROPERTY STRINGS std fixed)
-set(ACT_LOG_MESSAGE_LENGTH 160 CACHE STRING "Characters of a message when ACT_TEXT is fixed")
+set(ACT_LOG_MESSAGE_LENGTH 160 CACHE STRING
+    "Characters of a message when ACT_TEXT is fixed, and of a message from C with both")
 set(ACT_LOG_MIN_LEVEL TRACE CACHE STRING "The lowest level of act_logger kept in the binary")
 set_property(CACHE ACT_LOG_MIN_LEVEL PROPERTY STRINGS TRACE DEBG INFO WARNING ERR FATAL NONE)
 
@@ -62,6 +65,7 @@ function(act_logger_add_library library_name engine min_level)
         src/default_log_layout.cpp
         src/log_manager.cpp
         src/logger.cpp
+        src/logger_log.cpp
         src/logger_stream.cpp
     )
 
@@ -161,7 +165,9 @@ install(
     "${CMAKE_CURRENT_SOURCE_DIR}/include/"
     "${CMAKE_CURRENT_SOURCE_DIR}/text/${ACT_TEXT}/"
     DESTINATION "include"
-    FILES_MATCHING PATTERN "*.hpp"
+    FILES_MATCHING
+    PATTERN "*.hpp"
+    PATTERN "*.h"
 )
 
 # -----------------------------------------------------------------------------
