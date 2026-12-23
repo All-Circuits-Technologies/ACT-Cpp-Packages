@@ -5,7 +5,7 @@
 #include "act_text/csv_util.hpp"
 
 #include "act_files/ext_file.hpp"
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_logger/logger.hpp"
 #include "act_text/string_util.hpp"
 #include "act_text/vector_string_util.hpp"
 
@@ -126,7 +126,7 @@ std::string JoinCsvLine(const std::vector<std::string> &values, const std::strin
 }
 
 bool AddCsvLine(const std::vector<std::string> &values,
-                const act::foundation::AbsLogger &logger,
+                const act::logger::Logger &logger,
                 act::files::ExtFile &file,
                 const std::string &separator)
 {

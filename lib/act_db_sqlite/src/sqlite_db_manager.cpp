@@ -26,8 +26,8 @@ namespace act::db::sqlite
 ASqLiteDbManager::ASqLiteDbManager(std::filesystem::path dbFilePath,
                                    const std::string &dbSlug,
                                    const std::optional<std::filesystem::path> &migrationDataDir,
-                                   const act::logger::LoggerManager &loggerManager)
-    : act::db::core::AbsDbManager(dbSlug, migrationDataDir, loggerManager),
+                                   const act::logger::Logger &parentLogger)
+    : act::db::core::AbsDbManager(dbSlug, migrationDataDir, parentLogger),
       m_dbFilePath(std::move(dbFilePath))
 {
 }

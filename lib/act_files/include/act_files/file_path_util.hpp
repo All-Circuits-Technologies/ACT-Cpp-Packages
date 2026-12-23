@@ -10,10 +10,10 @@
 #include <cstddef>
 #include <string>
 
-namespace act::foundation
+namespace act::logger
 {
-class AbsLogger;
-} // namespace act::foundation
+class Logger;
+} // namespace act::logger
 
 /** @brief Set of file path helpers */
 namespace act::files::FilePathUtil
@@ -54,7 +54,7 @@ struct SanitizeFileNameOptions
  */
 [[nodiscard]] bool ArePathsEqual(const std::string &path1,
                                  const std::string &path2,
-                                 const act::foundation::AbsLogger &logger);
+                                 const act::logger::Logger &logger);
 
 /**
  * @brief Extract the filename from a file path
@@ -127,6 +127,6 @@ struct SanitizeFileNameOptions
  */
 [[nodiscard]] std::string SanitizeFileName(const std::string &name,
                                            FileNameCharset::Enum charset,
-                                           const act::foundation::AbsLogger &logger,
+                                           const act::logger::Logger &logger,
                                            const SanitizeFileNameOptions &options = {});
 } // namespace act::files::FilePathUtil

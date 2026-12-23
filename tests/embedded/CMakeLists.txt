@@ -6,7 +6,7 @@
 # Images for a Cortex-M4
 # =============================================================================
 # Each image links libraries as a firmware does, with the FreeRTOS kernel. It has no startup file
-# and is never run: CTest only checks what the linker kept in it.
+# and is never run: CTest only checks what the linker kept in it, and its size.
 #
 #   cmake --preset cortex-m4 && cmake --build --preset cortex-m4 && ctest --preset cortex-m4
 # =============================================================================
@@ -14,10 +14,14 @@
 # -----------------------------------------------------------------------------
 # Helper: declare an image and the test that it holds no heap function.
 #
-#   act_add_embedded_image(<name> SOURCES <src>... LIBS <lib>...)
+#   act_add_embedded_image(<name> [WITH_PRINTF] SOURCES <src>... LIBS <lib>...)
+#
+# WITH_PRINTF is for an image that calls the printf of newlib-nano, which links malloc() and free()
+# even where it does not call them. The test then only refuses operator new and delete: a direct call
+# to malloc() would pass.
 # -----------------------------------------------------------------------------
 function(act_add_embedded_image image_name)
-    cmake_parse_arguments(ARG "" "" "SOURCES;LIBS" ${ARGN})
+    cmake_parse_arguments(ARG "WITH_PRINTF" "" "SOURCES;LIBS" ${ARGN})
 
     add_executable(${image_name} ${ARG_SOURCES})
     target_link_libraries(${image_name} PRIVATE ${ARG_LIBS})
@@ -34,6 +38,7 @@ function(act_add_embedded_image image_name)
         COMMAND ${CMAKE_COMMAND}
             -D IMAGE=$<TARGET_FILE:${image_name}>
             -D NM=${CMAKE_NM}
+            -D WITH_PRINTF=${ARG_WITH_PRINTF}
             -P ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/check_image.cmake
     )
 endfunction()
@@ -97,3 +102,46 @@ act_add_embedded_image(timer_image_with_assert
     freertos_kernel
 )
 target_compile_options(timer_image_with_assert PRIVATE -UNDEBUG)
+
+act_add_embedded_image(logger_image
+    SOURCES
+    logger_image.cpp
+    LIBS
+    act_logger
+    act_os
+    freertos_kernel
+)
+
+# What act_logger adds to a firmware that has the kernel and a mutex
+find_program(ACT_SIZE arm-none-eabi-size REQUIRED)
+add_test(NAME logger_image_is_small
+    COMMAND ${CMAKE_COMMAND}
+        -D IMAGE=$<TARGET_FILE:logger_image>
+        -D BASE=$<TARGET_FILE:embedded_base>
+        -D SIZE=${ACT_SIZE}
+        -D LIMIT=8192
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/check_size.cmake
+)
+
+# The same loggers, for a component in C
+act_add_embedded_image(logger_c_image WITH_PRINTF
+    SOURCES
+    logger_c_component.c
+    logger_c_image.cpp
+    LIBS
+    act_logger
+    act_os
+    freertos_kernel
+)
+
+# The debug lines, below the ACT_LOG_MIN_LEVEL of the preset
+foreach(image IN ITEMS logger_image logger_c_image)
+    add_test(NAME ${image}_has_no_dropped_line
+        COMMAND ${CMAKE_COMMAND}
+            -D IMAGE=$<TARGET_FILE:${image}>
+            -D OBJCOPY=${CMAKE_OBJCOPY}
+            -D KEPT=KEPT
+            -D DROPPED=DROPPED
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/check_dropped.cmake
+    )
+endforeach()

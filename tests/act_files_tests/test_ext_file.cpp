@@ -47,7 +47,7 @@ namespace
     {
         const std::string path = getPath("file.txt");
 
-        ExtFile file(path, getLogger());
+        ExtFile file(path, getLogger().logger());
 
         EXPECT_FALSE(file.isOpen());
         EXPECT_FALSE(file.isTemporary());
@@ -57,7 +57,7 @@ namespace
 
     TEST_F(ExtFileTest, AbsoluteFilePathResolvesARelativePath)
     {
-        ExtFile file("relative/file.txt", getLogger());
+        ExtFile file("relative/file.txt", getLogger().logger());
 
         EXPECT_EQ(file.getAbsoluteFilePath(),
                   (std::filesystem::current_path() / "relative" / "file.txt").string());
@@ -65,7 +65,7 @@ namespace
 
     TEST_F(ExtFileTest, OpenAndCloseUpdateTheOpenState)
     {
-        ExtFile file(getPath("file.txt"), getLogger());
+        ExtFile file(getPath("file.txt"), getLogger().logger());
 
         ASSERT_TRUE(file.open(std::ios::out));
         EXPECT_TRUE(file.isOpen());
@@ -76,7 +76,7 @@ namespace
 
     TEST_F(ExtFileTest, OpeningTwiceWithTheSameModeSucceeds)
     {
-        ExtFile file(getPath("file.txt"), getLogger());
+        ExtFile file(getPath("file.txt"), getLogger().logger());
 
         ASSERT_TRUE(file.open(std::ios::out));
         EXPECT_TRUE(file.open(std::ios::out));
@@ -86,7 +86,7 @@ namespace
     TEST_F(ExtFileTest, FileCanBeReopenedWithAnotherModeAfterClosing)
     {
         const std::string path = getPath("file.txt");
-        ExtFile file(path, getLogger());
+        ExtFile file(path, getLogger().logger());
 
         ASSERT_TRUE(file.open(std::ios::out));
         file.accessFilePtr() << "written";
@@ -102,7 +102,7 @@ namespace
     TEST_F(ExtFileTest, OpeningWithAnotherModeReopensTheFile)
     {
         const std::string path = getPath("file.txt");
-        ExtFile file(path, getLogger());
+        ExtFile file(path, getLogger().logger());
 
         ASSERT_TRUE(file.open(std::ios::out));
         file.accessFilePtr() << "written";
@@ -117,7 +117,7 @@ namespace
 
     TEST_F(ExtFileTest, OpenFailsWhenTheDirectoryIsMissing)
     {
-        ExtFile file(getPath("missing/file.txt"), getLogger());
+        ExtFile file(getPath("missing/file.txt"), getLogger().logger());
 
         EXPECT_FALSE(file.open(std::ios::out));
         EXPECT_FALSE(file.isOpen());
@@ -128,19 +128,20 @@ namespace
     {
         const std::string path = getPath("file.txt");
         {
-            ExtFile file(path, getLogger());
+            ExtFile file(path, getLogger().logger());
             ASSERT_TRUE(file.open(std::ios::out));
             file.accessFilePtr() << "content";
         }
 
-        EXPECT_EQ(FileUtil::ReadFile(path, getLogger()), std::optional<std::string>("content"));
+        EXPECT_EQ(FileUtil::ReadFile(path, getLogger().logger()),
+                  std::optional<std::string>("content"));
     }
 
     TEST_F(ExtFileTest, TemporaryFileIsDeletedOnDestruction)
     {
         const std::string path = getPath("temporary.txt");
         {
-            ExtFile file(path, getLogger(), true);
+            ExtFile file(path, getLogger().logger(), true);
             EXPECT_TRUE(file.isTemporary());
             ASSERT_TRUE(file.open(std::ios::out));
             EXPECT_TRUE(std::filesystem::exists(path));
@@ -154,7 +155,7 @@ namespace
     {
         const std::string path = getPath("never_created.txt");
         {
-            ExtFile file(path, getLogger(), true);
+            ExtFile file(path, getLogger().logger(), true);
         }
 
         EXPECT_TRUE(getLogger().contains(LogsLevel::WARNING, path));
@@ -165,7 +166,7 @@ namespace
         const std::string path = getPath("file.txt");
 
         std::unique_ptr<ExtFile> file(
-            ExtFile::CreateFileAndTryToOpenIt(path, std::ios::out, getLogger()));
+            ExtFile::CreateFileAndTryToOpenIt(path, std::ios::out, getLogger().logger()));
 
         ASSERT_NE(file, nullptr);
         EXPECT_TRUE(file->isOpen());
@@ -177,7 +178,7 @@ namespace
     {
         std::unique_ptr<ExtFile> file(ExtFile::CreateFileAndTryToOpenIt(getPath("missing/file.txt"),
                                                                         std::ios::in,
-                                                                        getLogger()));
+                                                                        getLogger().logger()));
 
         EXPECT_EQ(file, nullptr);
         EXPECT_EQ(getLogger().count(LogsLevel::ERR), 1U);
@@ -185,8 +186,9 @@ namespace
 
     TEST_F(ExtFileTest, CreatedFileKeepsItsModeAcrossOpenCalls)
     {
-        std::unique_ptr<ExtFile> file(
-            ExtFile::CreateFileAndTryToOpenIt(getPath("file.txt"), std::ios::out, getLogger()));
+        std::unique_ptr<ExtFile> file(ExtFile::CreateFileAndTryToOpenIt(getPath("file.txt"),
+                                                                        std::ios::out,
+                                                                        getLogger().logger()));
         ASSERT_NE(file, nullptr);
 
         EXPECT_TRUE(file->open(std::ios::out));

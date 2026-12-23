@@ -21,4 +21,5 @@ act_add_unit_test(act_property_core_tests
     test_stored_value.cpp
     LIBS
     act_property_core
+    act_test_common
 )

@@ -30,8 +30,8 @@ class FakeDbManager : public AbsDbManager
   public:
     FakeDbManager(const std::string &dbSlug,
                   const std::optional<std::filesystem::path> &migrationDataDir,
-                  const act::logger::LoggerManager &loggerManager)
-        : AbsDbManager(dbSlug, migrationDataDir, loggerManager)
+                  const act::logger::Logger &parentLogger)
+        : AbsDbManager(dbSlug, migrationDataDir, parentLogger)
     {
     }
 

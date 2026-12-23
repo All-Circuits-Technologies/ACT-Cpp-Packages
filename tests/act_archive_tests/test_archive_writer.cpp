@@ -109,7 +109,9 @@ namespace
     {
         const RecordingLogger logger;
         std::unique_ptr<ArchiveReader> reader =
-            ArchiveReader::OpenFromMemory(data, {.allowedFormats = {ArchiveFormat::ZIP}}, logger);
+            ArchiveReader::OpenFromMemory(data,
+                                          {.allowedFormats = {ArchiveFormat::ZIP}},
+                                          logger.logger());
         EXPECT_NE(reader, nullptr);
         std::optional<std::vector<ArchiveEntry>> entries =
             (reader != nullptr) ? reader->readAllEntries() : std::nullopt;
@@ -133,7 +135,7 @@ namespace
         const RecordingLogger logger;
         StringArchiveSink sink;
         std::unique_ptr<ArchiveWriter> writer =
-            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger);
+            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger.logger());
         ASSERT_NE(writer, nullptr);
 
         ASSERT_TRUE(writer->finalize());
@@ -148,7 +150,7 @@ namespace
         const RecordingLogger logger;
         StringArchiveSink sink;
         std::unique_ptr<ArchiveWriter> writer =
-            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger);
+            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger.logger());
         ASSERT_NE(writer, nullptr);
         const std::string binary("\0\x01\xFF\0", 4);
 
@@ -184,7 +186,7 @@ namespace
             const RecordingLogger logger;
             StringArchiveSink sink;
             std::unique_ptr<ArchiveWriter> writer =
-                ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger);
+                ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger.logger());
             ASSERT_NE(writer, nullptr);
             ASSERT_TRUE(
                 writer->addFileFromMemory("zeros.bin", zeros, {.compression = compression}));
@@ -206,7 +208,7 @@ namespace
         const RecordingLogger logger;
         StringArchiveSink bundleSink;
         std::unique_ptr<ArchiveWriter> bundle =
-            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, bundleSink, logger);
+            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, bundleSink, logger.logger());
         ASSERT_NE(bundle, nullptr);
         ASSERT_TRUE(bundle->addDirectoryEntry("P"));
         ASSERT_TRUE(bundle->addFileFromMemory("P/data.csv", "a;b\n1;2\n"));
@@ -214,7 +216,7 @@ namespace
 
         StringArchiveSink batchSink;
         std::unique_ptr<ArchiveWriter> batch =
-            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, batchSink, logger);
+            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, batchSink, logger.logger());
         ASSERT_NE(batch, nullptr);
         ASSERT_TRUE(batch->addFileFromMemory("P.zip",
                                              bundleSink.takeData(),
@@ -239,7 +241,7 @@ namespace
         const RecordingLogger logger;
         StringArchiveSink sink;
         std::unique_ptr<ArchiveWriter> writer =
-            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger);
+            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger.logger());
         ASSERT_NE(writer, nullptr);
 
         ASSERT_TRUE(writer->addFileFromMemory(name, "x"));
@@ -264,7 +266,7 @@ namespace
         const RecordingLogger logger;
         StringArchiveSink sink;
         std::unique_ptr<ArchiveWriter> writer =
-            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger);
+            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger.logger());
         ASSERT_NE(writer, nullptr);
 
         ASSERT_TRUE(writer->addDirectoryEntry(name));
@@ -286,7 +288,7 @@ namespace
         const RecordingLogger logger;
         StringArchiveSink sink;
         std::unique_ptr<ArchiveWriter> writer =
-            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger);
+            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger.logger());
         ASSERT_NE(writer, nullptr);
 
         // "\xE9" is "é" in Latin-1, not in UTF-8
@@ -306,7 +308,7 @@ namespace
         const RecordingLogger logger;
         StringArchiveSink sink;
         std::unique_ptr<ArchiveWriter> writer =
-            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger);
+            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger.logger());
         ASSERT_NE(writer, nullptr);
         ASSERT_TRUE(writer->addFileFromMemory("kept.txt", "kept"));
 
@@ -333,7 +335,7 @@ namespace
         const RecordingLogger logger;
         StringArchiveSink sink;
         std::unique_ptr<ArchiveWriter> writer =
-            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger);
+            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger.logger());
         ASSERT_NE(writer, nullptr);
 
         EXPECT_FALSE(writer->addFileFromMemory("evil\n[ERROR] forged line.txt", "x"));
@@ -350,7 +352,7 @@ namespace
         const RecordingLogger logger;
         StringArchiveSink sink;
         std::unique_ptr<ArchiveWriter> writer =
-            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger);
+            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger.logger());
         ASSERT_NE(writer, nullptr);
 
         ASSERT_TRUE(writer->addDirectoryEntry("dir\\sub"));
@@ -369,7 +371,7 @@ namespace
         const RecordingLogger logger;
         StringArchiveSink sink;
         std::unique_ptr<ArchiveWriter> writer =
-            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger);
+            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger.logger());
         ASSERT_NE(writer, nullptr);
 
         ASSERT_TRUE(writer->addDirectoryEntry("first/"));
@@ -388,7 +390,7 @@ namespace
         const RecordingLogger logger;
         StringArchiveSink sink;
         std::unique_ptr<ArchiveWriter> writer =
-            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger);
+            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger.logger());
         ASSERT_NE(writer, nullptr);
         ASSERT_TRUE(writer->finalize());
 
@@ -403,7 +405,7 @@ namespace
         const RecordingLogger logger;
         FailingSink sink;
         std::unique_ptr<ArchiveWriter> writer =
-            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger);
+            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger.logger());
         ASSERT_NE(writer, nullptr);
 
         // libarchive buffers its output: the sink may only be called when finalizing
@@ -421,7 +423,7 @@ namespace
         const RecordingLogger logger;
         ThrowingSink sink;
         std::unique_ptr<ArchiveWriter> writer =
-            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger);
+            ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger.logger());
         ASSERT_NE(writer, nullptr);
 
         // libarchive buffers its output: the sink may only be called when finalizing
@@ -442,7 +444,7 @@ namespace
         StringArchiveSink sink;
         {
             std::unique_ptr<ArchiveWriter> writer =
-                ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger);
+                ArchiveWriter::Create({.format = ArchiveFormat::ZIP}, sink, logger.logger());
             ASSERT_NE(writer, nullptr);
             ASSERT_TRUE(writer->addFileFromMemory("file.txt", "content"));
         }

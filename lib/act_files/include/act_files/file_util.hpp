@@ -12,10 +12,10 @@
 #include <optional>
 #include <string>
 
-namespace act::foundation
+namespace act::logger
 {
-class AbsLogger;
-} // namespace act::foundation
+class Logger;
+} // namespace act::logger
 
 namespace act::files
 {
@@ -33,7 +33,7 @@ namespace act::files::FileUtil
  * @return The file content
  */
 std::optional<std::string> ReadFile(const std::string &path,
-                                    const act::foundation::AbsLogger &logger,
+                                    const act::logger::Logger &logger,
                                     std::ios::openmode mode = std::ios::in);
 
 /**
@@ -47,7 +47,7 @@ std::optional<std::string> ReadFile(const std::string &path,
  *       included.
  */
 std::optional<int> ReadFileAsInt(const std::string &path,
-                                 const act::foundation::AbsLogger &logger,
+                                 const act::logger::Logger &logger,
                                  std::ios::openmode mode = std::ios::in);
 
 /** @brief Write content to a file
@@ -59,7 +59,7 @@ std::optional<int> ReadFileAsInt(const std::string &path,
  */
 bool WriteFile(const std::string &path,
                const std::string &content,
-               const act::foundation::AbsLogger &logger,
+               const act::logger::Logger &logger,
                std::ios::openmode mode = std::ios::out);
 
 /**
@@ -73,7 +73,7 @@ bool WriteFile(const std::string &path,
 template <typename T>
 bool WriteFile(const std::string &path,
                const T &value,
-               const act::foundation::AbsLogger &logger,
+               const act::logger::Logger &logger,
                std::ios::openmode mode = std::ios::out)
 {
     return WriteFile(path, std::to_string(value), logger, mode);
@@ -82,24 +82,24 @@ bool WriteFile(const std::string &path,
 /**
  * @brief Create and open a file
  * @param path The file path
- * @param logger The logger to use for logging
+ * @param logger The logger to use for logging; must outlive the file
  * @param mode The file open mode
  * @param isTemp Whether the file is temporary
  * @return The file handle, or nullptr upon failure
  */
 std::shared_ptr<ExtFile> CreateFile(const std::string &path,
-                                    const act::foundation::AbsLogger &logger,
+                                    const act::logger::Logger &logger,
                                     std::ios::openmode mode,
                                     bool isTemp = false);
 
 /**
  * @brief Create a file, and doesn't open it
  * @param path The file path
- * @param logger The logger to use for logging
+ * @param logger The logger to use for logging; must outlive the file
  * @param isTemp Whether the file is temporary
  * @return The file handle, or nullptr upon failure
  */
 std::shared_ptr<ExtFile> CreateFile(const std::string &path,
-                                    const act::foundation::AbsLogger &logger,
+                                    const act::logger::Logger &logger,
                                     bool isTemp = false);
 } /* namespace act::files::FileUtil */

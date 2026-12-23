@@ -11,6 +11,7 @@ safe entry paths and size limits.
 ## Dependencies
 
 - act_foundation
+- act_logger
 - act_text
 - libarchive (libarchive-dev), tested with 3.7.4
 

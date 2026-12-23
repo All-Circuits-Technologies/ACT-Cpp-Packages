@@ -75,6 +75,21 @@ macro(_act_provide_freertos_kernel)
     FetchContent_MakeAvailable(freertos_kernel)
 endmacro()
 
+# ETL builds the texts of act_logger without heap.
+macro(_act_provide_etl)
+    FetchContent_Declare(
+        etl
+        GIT_REPOSITORY https://github.com/ETLCPP/etl.git
+        GIT_TAG 20.49.0
+        GIT_SHALLOW TRUE
+        EXCLUDE_FROM_ALL
+        # No finding of the compiler or of clang-tidy in its headers
+        SYSTEM
+    )
+    FetchContent_MakeAvailable(etl)
+    # The source tree already defines the etl::etl alias its package exports.
+endmacro()
+
 # -----------------------------------------------------------------------------
 # Provider entry point
 # -----------------------------------------------------------------------------
@@ -89,6 +104,9 @@ macro(_act_fetch_provider method package_name)
     )
         _act_provide_freertos_kernel()
         set(FreeRTOS-Kernel_FOUND TRUE)
+    elseif("${package_name}" STREQUAL "etl")
+        _act_provide_etl()
+        set(etl_FOUND TRUE)
     endif()
 endmacro()
 

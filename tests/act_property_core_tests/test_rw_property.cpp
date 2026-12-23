@@ -93,7 +93,7 @@ namespace
 
     TEST_F(RWPropertyTest, SetWritesTheEncodedValue)
     {
-        ReadWriteManager manager(getLoggerManager(), getStore());
+        ReadWriteManager manager(getLogger(), getStore());
         ASSERT_TRUE(manager.init());
 
         ASSERT_TRUE(manager.getPlain().set(WRITTEN_VALUE));
@@ -107,7 +107,7 @@ namespace
 
     TEST_F(RWPropertyTest, WrittenValueIsReadBack)
     {
-        ReadWriteManager manager(getLoggerManager(), getStore());
+        ReadWriteManager manager(getLogger(), getStore());
         ASSERT_TRUE(manager.init());
 
         ASSERT_TRUE(manager.getPlain().set(WRITTEN_VALUE));
@@ -119,7 +119,7 @@ namespace
 
     TEST_F(RWPropertyTest, WrittenValueTakesPrecedenceOverTheDefault)
     {
-        ReadWriteManager manager(getLoggerManager(), getStore());
+        ReadWriteManager manager(getLogger(), getStore());
         ASSERT_TRUE(manager.init());
 
         ASSERT_TRUE(manager.getDefaulted().set(WRITTEN_VALUE));
@@ -129,7 +129,7 @@ namespace
 
     TEST_F(RWPropertyTest, SetFailureIsReportedAndLeavesTheStoreUnchanged)
     {
-        ReadWriteManager manager(getLoggerManager(), getStore());
+        ReadWriteManager manager(getLogger(), getStore());
         ASSERT_TRUE(manager.init());
         getStore().setFailSet(true);
 
@@ -140,7 +140,7 @@ namespace
 
     TEST_F(RWPropertyTest, SetOfAValueTheCodecCannotEncodeFails)
     {
-        ReadWriteManager manager(getLoggerManager(), getStore());
+        ReadWriteManager manager(getLogger(), getStore());
         ASSERT_TRUE(manager.init());
         ASSERT_TRUE(manager.getLocale().set(Locale::FR_FR));
         const int setCount = getStore().getSetCount();
@@ -154,7 +154,7 @@ namespace
 
     TEST_F(RWPropertyTest, ResetWithADefaultRemovesTheKey)
     {
-        ReadWriteManager manager(getLoggerManager(), getStore());
+        ReadWriteManager manager(getLogger(), getStore());
         ASSERT_TRUE(manager.init());
         ASSERT_TRUE(manager.getDefaulted().set(WRITTEN_VALUE));
 
@@ -167,7 +167,7 @@ namespace
 
     TEST_F(RWPropertyTest, ResetWritesTheSeed)
     {
-        ReadWriteManager manager(getLoggerManager(), getStore());
+        ReadWriteManager manager(getLogger(), getStore());
         ASSERT_TRUE(manager.init());
         ASSERT_TRUE(manager.getSeeded().set(WRITTEN_VALUE));
 
@@ -178,7 +178,7 @@ namespace
 
     TEST_F(RWPropertyTest, ResetWithoutProviderRemovesTheKey)
     {
-        ReadWriteManager manager(getLoggerManager(), getStore());
+        ReadWriteManager manager(getLogger(), getStore());
         ASSERT_TRUE(manager.init());
         ASSERT_TRUE(manager.getPlain().set(WRITTEN_VALUE));
 
@@ -191,7 +191,7 @@ namespace
 
     TEST_F(RWPropertyTest, ResetFailureIsReported)
     {
-        ReadWriteManager manager(getLoggerManager(), getStore());
+        ReadWriteManager manager(getLogger(), getStore());
         ASSERT_TRUE(manager.init());
         ASSERT_TRUE(manager.getPlain().set(WRITTEN_VALUE));
 
@@ -206,7 +206,7 @@ namespace
 
     TEST_F(RWPropertyTest, IsReadableThroughAReadOnlyReference)
     {
-        ReadWriteManager manager(getLoggerManager(), getStore());
+        ReadWriteManager manager(getLogger(), getStore());
         ASSERT_TRUE(manager.init());
         ASSERT_TRUE(manager.getPlain().set(WRITTEN_VALUE));
 
@@ -218,13 +218,13 @@ namespace
     TEST_F(RWPropertyTest, RuntimeWriteOfASeededPropertyIsRealignedAtTheNextStart)
     {
         {
-            ReadWriteManager firstStart(getLoggerManager(), getStore());
+            ReadWriteManager firstStart(getLogger(), getStore());
             ASSERT_TRUE(firstStart.init());
             ASSERT_TRUE(firstStart.getSeeded().set(WRITTEN_VALUE));
             ASSERT_EQ(firstStart.getSeeded().get(), std::optional<std::int32_t>(WRITTEN_VALUE));
         }
 
-        ReadWriteManager nextStart(getLoggerManager(), getStore());
+        ReadWriteManager nextStart(getLogger(), getStore());
         ASSERT_TRUE(nextStart.init());
 
         EXPECT_EQ(nextStart.getSeeded().get(), std::optional<std::int32_t>(SEED_VALUE));

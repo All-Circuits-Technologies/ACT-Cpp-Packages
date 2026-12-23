@@ -6,7 +6,7 @@
 
 #include "act_linux_io/gpio/linux_gpio.hpp"
 
-#include "act_logger/helpers/logger_helper.hpp"
+#include "act_logger/logger.hpp"
 
 #include <gpiod.hpp>
 
@@ -28,7 +28,7 @@ namespace act::linux_io
 
 LinuxGpio::LinuxGpio(const std::string &chipName,
                      unsigned int lineNum,
-                     act::logger::LoggerHelper &parentLogger)
+                     const act::logger::Logger &parentLogger)
     : m_chip(OpenChip(std::string(CHIPS_DEV_DIR) + "/" + chipName)),
       m_lineNum(lineNum),
       m_lineSettings(std::make_unique<gpiod::line_settings>()),
@@ -45,7 +45,9 @@ LinuxGpio::LinuxGpio(const std::string &chipName,
             gpioLogName = lineName;
         }
     }
-    m_logger = parentLogger.createSubLogger(std::string(LOGGER_CATEGORY) + "/" + gpioLogName);
+    m_logger =
+        std::make_unique<act::logger::Logger>(std::string(LOGGER_CATEGORY) + "/" + gpioLogName,
+                                              parentLogger);
 
     // Log issues if any
     if (!m_found)
@@ -197,7 +199,7 @@ bool LinuxGpio::listenEvents(const std::function<void(bool)> &callback)
 }
 
 LinuxGpio *LinuxGpio::FindGpioByName(const std::string &lineName,
-                                     act::logger::LoggerHelper &parentLogger)
+                                     const act::logger::Logger &parentLogger)
 {
     for (const auto &entry : ::std::filesystem::directory_iterator(CHIPS_DEV_DIR))
     {

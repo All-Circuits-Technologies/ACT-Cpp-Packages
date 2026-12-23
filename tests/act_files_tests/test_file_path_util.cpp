@@ -40,34 +40,38 @@ namespace
     std::string Sanitize(const std::string &name, const SanitizeFileNameOptions &options = {})
     {
         const RecordingLogger logger;
-        return SanitizeFileName(name, FileNameCharset::WINDOWS_PRINTABLE_ASCII, logger, options);
+        return SanitizeFileName(name,
+                                FileNameCharset::WINDOWS_PRINTABLE_ASCII,
+                                logger.logger(),
+                                options);
     }
 
     TEST_F(FilePathUtilTest, ArePathsEqualAcceptsIdenticalStrings)
     {
         // Identical strings are equal without touching the file system, even when nothing exists
-        EXPECT_TRUE(ArePathsEqual(getPath("missing.txt"), getPath("missing.txt"), getLogger()));
+        EXPECT_TRUE(
+            ArePathsEqual(getPath("missing.txt"), getPath("missing.txt"), getLogger().logger()));
     }
 
     TEST_F(FilePathUtilTest, ArePathsEqualAcceptsTwoSpellingsOfTheSameFile)
     {
         const std::string path = getPath("same.txt");
-        ASSERT_TRUE(FileUtil::WriteFile(path, std::string("content"), getLogger()));
+        ASSERT_TRUE(FileUtil::WriteFile(path, std::string("content"), getLogger().logger()));
         ASSERT_TRUE(std::filesystem::create_directory(getDirectory() / "sub"));
         const std::string otherSpelling =
             (getDirectory() / "." / "sub" / ".." / "same.txt").string();
 
-        EXPECT_TRUE(ArePathsEqual(path, otherSpelling, getLogger()));
+        EXPECT_TRUE(ArePathsEqual(path, otherSpelling, getLogger().logger()));
     }
 
     TEST_F(FilePathUtilTest, ArePathsEqualResolvesRelativePathsAgainstTheCurrentDirectory)
     {
         const std::string path = getPath("relative.txt");
-        ASSERT_TRUE(FileUtil::WriteFile(path, std::string("content"), getLogger()));
+        ASSERT_TRUE(FileUtil::WriteFile(path, std::string("content"), getLogger().logger()));
         const std::filesystem::path previousDirectory = std::filesystem::current_path();
         std::filesystem::current_path(getDirectory());
 
-        const bool isEqual = ArePathsEqual("relative.txt", path, getLogger());
+        const bool isEqual = ArePathsEqual("relative.txt", path, getLogger().logger());
 
         std::filesystem::current_path(previousDirectory);
         EXPECT_TRUE(isEqual);
@@ -77,15 +81,16 @@ namespace
     {
         const std::string first = getPath("first.txt");
         const std::string second = getPath("second.txt");
-        ASSERT_TRUE(FileUtil::WriteFile(first, std::string("content"), getLogger()));
-        ASSERT_TRUE(FileUtil::WriteFile(second, std::string("content"), getLogger()));
+        ASSERT_TRUE(FileUtil::WriteFile(first, std::string("content"), getLogger().logger()));
+        ASSERT_TRUE(FileUtil::WriteFile(second, std::string("content"), getLogger().logger()));
 
-        EXPECT_FALSE(ArePathsEqual(first, second, getLogger()));
+        EXPECT_FALSE(ArePathsEqual(first, second, getLogger().logger()));
     }
 
     TEST_F(FilePathUtilTest, ArePathsEqualRejectsMissingFilesAndWarns)
     {
-        EXPECT_FALSE(ArePathsEqual(getPath("missing.txt"), getPath("./missing.txt"), getLogger()));
+        EXPECT_FALSE(
+            ArePathsEqual(getPath("missing.txt"), getPath("./missing.txt"), getLogger().logger()));
         EXPECT_EQ(getLogger().count(LogsLevel::WARNING), 1U);
         EXPECT_TRUE(getLogger().contains(LogsLevel::WARNING, "ArePathsEqual"));
     }
@@ -386,7 +391,7 @@ namespace
 
         EXPECT_EQ(SanitizeFileName("a/b",
                                    FileNameCharset::WINDOWS_PRINTABLE_ASCII,
-                                   logger,
+                                   logger.logger(),
                                    {.replacementChar = '-', .maxLength = 64}),
                   "a-b");
         EXPECT_EQ(logger.count(LogsLevel::WARNING), 0U);
@@ -400,7 +405,7 @@ namespace
 
             EXPECT_EQ(SanitizeFileName("a<b",
                                        FileNameCharset::WINDOWS_PRINTABLE_ASCII,
-                                       logger,
+                                       logger.logger(),
                                        {.replacementChar = invalid}),
                       "a_b")
                 << static_cast<int>(invalid);
@@ -418,7 +423,7 @@ namespace
 
         EXPECT_EQ(SanitizeFileName("a<b",
                                    FileNameCharset::WINDOWS_PRINTABLE_ASCII,
-                                   logger,
+                                   logger.logger(),
                                    {.replacementChar = '*'}),
                   "a_b");
         EXPECT_TRUE(logger.contains(LogsLevel::WARNING, "'*' (code 42)"));
@@ -430,7 +435,7 @@ namespace
 
         EXPECT_EQ(SanitizeFileName("abc",
                                    FileNameCharset::WINDOWS_PRINTABLE_ASCII,
-                                   logger,
+                                   logger.logger(),
                                    {.maxLength = 0}),
                   "a");
         EXPECT_EQ(logger.count(LogsLevel::WARNING), 1U);

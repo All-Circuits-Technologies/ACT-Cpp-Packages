@@ -12,7 +12,7 @@
 #include "act_property_core/services/abs_property_store.hpp"
 #include "act_property_core/stored_value.hpp"
 
-#include "act_foundation/logger/abs_logger.hpp"
+#include "act_logger/logger.hpp"
 
 #include <functional>
 #include <memory>

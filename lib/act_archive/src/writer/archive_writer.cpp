@@ -23,7 +23,7 @@ ArchiveWriter::~ArchiveWriter() = default;
 
 std::unique_ptr<ArchiveWriter> ArchiveWriter::Create(const ArchiveWriterOptions &options,
                                                      AbsArchiveSink &sink,
-                                                     const act::foundation::AbsLogger &logger)
+                                                     const act::logger::Logger &logger)
 {
     auto impl = std::make_unique<Impl>(sink, logger);
     if (!impl->open(options))
