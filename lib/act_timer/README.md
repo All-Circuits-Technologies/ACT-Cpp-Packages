@@ -146,7 +146,7 @@ int main()
 ## Rules
 
 - A call never comes before its time. It is late by `os::Clock::PRECISION` at most, plus what the
-  scheduler adds: a tick under FreeRTOS. A delay shorter than a tick waits a tick.
+  scheduler adds: a tick under FreeRTOS and ESP-IDF. A delay shorter than a tick waits a tick.
 - A delay or a period is 1 ms at least, and 100 years at most: to never call, do not start.
 - A periodic deadline is the previous one plus the period, whatever the time of the call. A pass late
   by a period or more drops the deadlines missed, and starts again from its own time.
@@ -216,8 +216,9 @@ act::timer::TimerManager slow; // Long callbacks
 
 ## On a microcontroller
 
-- `act_os` needs a port, and `FreeRTOSConfig.h` some options: see
-  [its README](../act_os/README.md#freertos). `configTICK_RATE_HZ` divides 1000000.
+- `act_os` needs a port, and `FreeRTOSConfig.h` or the `sdkconfig` of ESP-IDF some options: see
+  its README, [for FreeRTOS](../act_os/README.md#freertos) and
+  [for ESP-IDF](../act_os/README.md#esp-idf). Under FreeRTOS, `configTICK_RATE_HZ` divides 1000000.
 - A start or a stop is not made in an interrupt, nor while a `CriticalSection` is held: post to a
   task instead.
 - Timers can be started, and the manager too, before the scheduler starts. The calls come once it
@@ -230,9 +231,9 @@ without the stack:
 | Object         | Bytes |
 | -------------- | ----- |
 | `Timer`        | 56    |
-| `TimerManager` | 328   |
+| `TimerManager` | 336   |
 
-120 bytes of the manager are those of `act::os::Thread`.
+124 bytes of the manager are those of `act::os::Thread`.
 
 ## Mistakes of the caller
 

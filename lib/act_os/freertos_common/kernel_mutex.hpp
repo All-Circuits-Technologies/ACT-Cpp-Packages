@@ -6,14 +6,12 @@
 
 /**
  * @file kernel_mutex.hpp
- * @brief What the mutexes of this port share. It is not for the users of the library
+ * @brief What the mutexes of the ports of FreeRTOS share. It is not for the users of the library
  */
 
+#include "act_os_port/kernel.hpp"
 #include "act_os_port/native_mutex.hpp"
-
-#include "FreeRTOS.h"
-#include "semphr.h"
-#include "task.h"
+#include "kernel_state.hpp"
 
 namespace act::os
 {
@@ -25,13 +23,13 @@ namespace act::os
 template <typename TCreate>
 SemaphoreHandle_t GetHandle(NativeMutex &native, const TCreate &create)
 {
-    taskENTER_CRITICAL();
+    EnterKernelSection();
     if (native.handle == nullptr)
     {
         native.handle = create(&native.storage);
     }
     const SemaphoreHandle_t handle = native.handle;
-    taskEXIT_CRITICAL();
+    ExitKernelSection();
     return handle;
 }
 

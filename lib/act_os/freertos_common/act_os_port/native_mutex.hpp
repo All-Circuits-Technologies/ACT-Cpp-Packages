@@ -4,8 +4,7 @@
 
 #pragma once
 
-#include "FreeRTOS.h"
-#include "semphr.h"
+#include "act_os_port/kernel.hpp"
 
 namespace act::os
 {

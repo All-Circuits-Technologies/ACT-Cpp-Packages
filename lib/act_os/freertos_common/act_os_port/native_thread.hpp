@@ -6,9 +6,7 @@
 
 #include "act_foundation/pointer_callback.hpp"
 #include "act_os/notification.hpp"
-
-#include "FreeRTOS.h"
-#include "task.h"
+#include "act_os_port/kernel.hpp"
 
 #include <atomic>
 

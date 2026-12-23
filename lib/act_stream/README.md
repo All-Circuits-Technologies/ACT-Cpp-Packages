@@ -163,8 +163,9 @@ Cancel the subscription before `stop()`.
 
 ## On a microcontroller
 
-- `act_os` needs a port, and `FreeRTOSConfig.h` some options: see
-  [its README](../act_os/README.md#freertos).
+- `act_os` needs a port, and `FreeRTOSConfig.h` or the `sdkconfig` of ESP-IDF some options: see
+  its README, [for FreeRTOS](../act_os/README.md#freertos) and
+  [for ESP-IDF](../act_os/README.md#esp-idf).
 - A stream is not used in an interrupt. `value()` is not called in a critical section either, nor is
   anything else of a stream.
 - A stream can be used before the scheduler starts.

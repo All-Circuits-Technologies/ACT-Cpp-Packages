@@ -4,14 +4,9 @@
 
 #include "act_os/recursive_mutex.hpp"
 
+#include "act_os_port/kernel.hpp"
 #include "kernel_mutex.hpp"
 #include "kernel_state.hpp"
-
-#include "FreeRTOS.h"
-#include "semphr.h"
-
-static_assert(configUSE_RECURSIVE_MUTEXES == 1,
-              "act_os needs configUSE_RECURSIVE_MUTEXES set to 1 in FreeRTOSConfig.h");
 
 namespace act::os
 {
