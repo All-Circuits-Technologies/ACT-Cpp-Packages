@@ -57,7 +57,7 @@ general-purpose applications developed by All-Circuits Technologies.
 - **C++ Standard:** C++20 or later
 - **CMake:** Version 3.23 or later (3.25 or later to use the presets)
 - **Compiler:** GCC 13+ or Clang 18+
-- **OS:** Linux (some libraries are Linux-specific), and FreeRTOS for `act_os`
+- **OS:** Linux (some libraries are Linux-specific), and FreeRTOS for `act_os` and `act_logger`
 
 ### Dependencies
 
@@ -93,6 +93,9 @@ make
 - `ACT_TEXT`: how `act_logger` builds a text, `std` (default) or `fixed`, without heap, see
   [its README](lib/act_logger/README.md#building-a-text)
 - `ACT_LOG_MESSAGE_LENGTH`: characters of a message when `ACT_TEXT` is `fixed` (default: 160)
+  or when it comes from C, with both engines
+- `ACT_LOG_MIN_LEVEL`: the lowest level of `act_logger` kept in the binary (default: `TRACE`), see
+  [its README](lib/act_logger/README.md#minimum-level-of-the-build)
 
 Example:
 
@@ -126,8 +129,9 @@ The CI runs the same three commands on every push.
 
 ### Build for a Cortex-M4
 
-The `cortex-m4` preset builds the libraries that support a microcontroller, `act_foundation` and
-`act_os` with its FreeRTOS port, in `build/cortex-m4/`:
+The `cortex-m4` preset builds the libraries that support a microcontroller in `build/cortex-m4/`:
+`act_foundation`, `act_os` with its FreeRTOS port, and `act_logger` with the `fixed` text engine and
+the minimum level `INFO`.
 
 ```bash
 cmake --preset cortex-m4
@@ -135,24 +139,34 @@ cmake --build --preset cortex-m4
 ctest --preset cortex-m4
 ```
 
-It fetches the FreeRTOS kernel, and needs the `arm-none-eabi` GCC on the `PATH`, with newlib and
-libstdc++. The dev container does not have them, for their size. On Debian:
+It fetches the FreeRTOS kernel and ETL, and needs the `arm-none-eabi` GCC on the `PATH`, with newlib
+and libstdc++. The dev container does not have them, for their size. On Debian:
 
 ```bash
 sudo apt-get install gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
 ```
 
 The tests run on the PC: they check that the images of [`tests/embedded/`](tests/embedded/), linked
-as a firmware is, hold no function of the heap. The CI runs these commands on every push too.
+as a firmware is, hold no function of the heap, that `act_logger` stays small, and that the lines
+below the minimum level are left out. The image that logs from C may hold `malloc()` and `free()`,
+which `vsnprintf()` links, but neither `new` nor `delete`. The CI runs these commands on every push
+too.
 
 ### Use Individual Libraries
 
 Each library can be integrated into your CMake project using `add_subdirectory()`:
 
 ```cmake
-add_subdirectory(path/to/act_cpp_packages/lib/act_logger)
+add_subdirectory(path/to/act_cpp_packages/lib/act_files act_files)
+add_subdirectory(path/to/act_cpp_packages/lib/act_foundation act_foundation)
+add_subdirectory(path/to/act_cpp_packages/lib/act_logger act_logger)
+add_subdirectory(path/to/act_cpp_packages/lib/act_os act_os)
+add_subdirectory(path/to/act_cpp_packages/lib/act_text act_text)
 target_link_libraries(your_target PRIVATE act_logger)
 ```
+
+A library does not add those it depends on: add them too, in any order. Every library that logs
+needs `act_logger`, and so `act_os`. A missing one shows as a header that is not found.
 
 ## Development
 

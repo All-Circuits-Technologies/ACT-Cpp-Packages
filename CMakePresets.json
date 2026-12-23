@@ -24,7 +24,9 @@
             "toolchainFile": "${sourceDir}/cmake/toolchains/cortex-m4.cmake",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "MinSizeRel",
-                "ACT_OS_PORT": "act_os_freertos"
+                "ACT_OS_PORT": "act_os_freertos",
+                "ACT_TEXT": "fixed",
+                "ACT_LOG_MIN_LEVEL": "INFO"
             }
         }
     ],

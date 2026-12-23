@@ -14,8 +14,11 @@
 namespace act::logger
 {
 
-/** @brief Characters of a message, with the fixed engine */
+/** @brief Characters of a message with the fixed engine, and of a message from C with both */
 inline constexpr std::size_t MESSAGE_LENGTH = ACT_LOG_MESSAGE_LENGTH;
+
+/** @brief Characters of the name of a logger */
+inline constexpr std::size_t NAME_LENGTH = 32;
 
 /** @brief Characters of the path of a logger */
 inline constexpr std::size_t PATH_LENGTH = 96;
